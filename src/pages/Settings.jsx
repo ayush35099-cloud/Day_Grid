@@ -1,17 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Bell, Play, Square, Volume2 } from 'lucide-react';
+import { Bell, CheckCircle2, Download, Play, Square, Upload, Volume2 } from 'lucide-react';
 import { userProfile } from '../data/mockData';
+import { useFocus } from '../context/FocusContext';
 import { useTasks } from '../context/TaskContext';
+import { buildBackupPayload, validateBackupPayload } from '../services/backupService';
 import { previewEscalationSound, stopAlarmAudio } from '../utils/audioAlarm';
+import { toLocalDateKey } from '../utils/dateUtils';
 
 export default function Settings() {
   const {
+    tasks,
+    completionEvents,
+    dailyPlan,
+    templates,
+    missedEvents,
     accountabilitySettings,
     updateAccountabilitySettings,
     recentMissedCount,
+    restoreFromBackup,
   } = useTasks();
+  const { sessions, restoreFocusSessions } = useFocus();
 
   const [previewLevel, setPreviewLevel] = useState(null);
+  const [backupPreview, setBackupPreview] = useState(null);
+  const [backupError, setBackupError] = useState('');
+  const [backupMessage, setBackupMessage] = useState('');
   const [notifPermission, setNotifPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window
       ? Notification.permission
@@ -40,6 +53,59 @@ export default function Settings() {
     } catch {
       // Ignore permission request errors
     }
+  };
+
+  const handleExportBackup = () => {
+    const payload = buildBackupPayload({
+      tasks,
+      completionEvents,
+      focusSessions: sessions,
+      dailyPlan,
+      templates,
+      missedEvents,
+      accountabilitySettings,
+    });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `daygrid-backup-${toLocalDateKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupMessage('Backup JSON exported successfully.');
+    setBackupError('');
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBackupMessage('');
+    setBackupError('');
+    setBackupPreview(null);
+
+    try {
+      const text = await file.text();
+      const validation = validateBackupPayload(text);
+      if (!validation.valid) {
+        setBackupError(validation.error);
+        return;
+      }
+      setBackupPreview(validation);
+    } catch {
+      setBackupError('Failed to read the selected file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleConfirmRestore = () => {
+    if (!backupPreview?.valid) return;
+    restoreFromBackup(backupPreview.data);
+    restoreFocusSessions(backupPreview.data.focusSessions);
+    setBackupPreview(null);
+    setBackupMessage('Backup restored successfully.');
   };
 
   return (
@@ -306,6 +372,84 @@ export default function Settings() {
           <p>• 2nd missed task: Stronger warning &amp; short chime</p>
           <p>• 3rd+ missed task: Smart Accountability Alarm &amp; repeating ringtone</p>
         </div>
+      </section>
+
+      {/* Backup & Restore */}
+      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-4">
+        <div>
+          <h3 className="text-sm font-semibold text-dg-text">
+            Data Backup &amp; Restore
+          </h3>
+          <p className="text-xs text-dg-muted">
+            Export tasks, completion history, focus sessions, daily plans, and templates to JSON.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-dg-border/70 pt-4">
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="inline-flex items-center gap-2 rounded-lg bg-dg-emerald px-4 py-2 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export JSON Backup
+          </button>
+
+          <label className="inline-flex items-center gap-2 rounded-lg border border-dg-border bg-dg-elevated px-4 py-2 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer">
+            <Upload className="h-3.5 w-3.5 text-dg-emerald" />
+            <span>Import Backup (.json)</span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImportFile}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {backupError && (
+          <p className="text-xs text-dg-text" role="alert">
+            {backupError}
+          </p>
+        )}
+
+        {backupMessage && (
+          <p className="flex items-center gap-1.5 text-xs text-dg-emerald">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {backupMessage}
+          </p>
+        )}
+
+        {backupPreview && (
+          <div className="space-y-3 rounded-lg border border-dg-emerald/50 bg-dg-elevated p-4">
+            <p className="text-xs font-semibold text-dg-text">
+              Backup Preview — Confirm Restore
+            </p>
+            <div className="grid grid-cols-2 gap-2 text-xs text-dg-muted sm:grid-cols-3">
+              <span>Tasks: <strong className="text-dg-text">{backupPreview.summary.tasksCount}</strong></span>
+              <span>Completions: <strong className="text-dg-text">{backupPreview.summary.completionEventsCount}</strong></span>
+              <span>Focus Sessions: <strong className="text-dg-text">{backupPreview.summary.focusSessionsCount}</strong></span>
+              <span>Templates: <strong className="text-dg-text">{backupPreview.summary.templatesCount}</strong></span>
+              <span>Missed Events: <strong className="text-dg-text">{backupPreview.summary.missedEventsCount}</strong></span>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleConfirmRestore}
+                className="rounded-md bg-dg-emerald px-3 py-1.5 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+              >
+                Confirm Restore
+              </button>
+              <button
+                type="button"
+                onClick={() => setBackupPreview(null)}
+                className="rounded-md border border-dg-border bg-dg-card px-3 py-1.5 text-xs text-dg-muted hover:text-dg-text cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Productivity preferences */}

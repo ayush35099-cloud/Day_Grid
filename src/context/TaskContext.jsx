@@ -1,13 +1,24 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  bulkCompleteTaskRecords,
+  bulkDeleteTaskRecords,
+  bulkUpdateTaskField,
   createTaskRecord,
   deleteTaskRecord,
   loadTasks,
   markReminderSentRecord,
   saveTasks,
+  toggleSubtaskRecord,
   toggleTaskCompletionRecord,
   updateTaskRecord,
 } from '../services/taskService';
+import {
+  createTemplateRecord,
+  deleteTemplateRecord,
+  loadTemplates,
+  saveTemplates,
+  updateTemplateRecord,
+} from '../services/templateService';
 import {
   groupEventsByDate,
   loadCompletionEvents,
@@ -67,6 +78,7 @@ export function TaskProvider({ children }) {
   const [snoozeMap, setSnoozeMap] = useState(() => loadSnoozeMap());
   const [activeAccountabilityAlert, setActiveAccountabilityAlert] = useState(null);
   const [dailyPlan, setDailyPlan] = useState(() => loadDailyPlan(toLocalDateKey()));
+  const [templates, setTemplates] = useState(() => loadTemplates());
 
   useEffect(() => {
     saveTasks(tasks);
@@ -99,6 +111,10 @@ export function TaskProvider({ children }) {
   useEffect(() => {
     saveDailyPlan(dailyPlan);
   }, [dailyPlan]);
+
+  useEffect(() => {
+    saveTemplates(templates);
+  }, [templates]);
 
   // Stop audio on unmount
   useEffect(() => () => stopAlarmAudio(), []);
@@ -366,6 +382,68 @@ export function TaskProvider({ children }) {
     setDailyPlan((prev) => ({ ...prev, availableMinutes: clean }));
   };
 
+  // Phase 6: Subtasks, Templates, Bulk Actions & Backup Restore
+  const toggleSubtask = (taskId, subtaskId) => {
+    setTasks((prev) => toggleSubtaskRecord(prev, taskId, subtaskId));
+  };
+
+  const addTemplate = (input) => {
+    setTemplates((prev) => createTemplateRecord(prev, input));
+  };
+
+  const editTemplate = (id, updates) => {
+    setTemplates((prev) => updateTemplateRecord(prev, id, updates));
+  };
+
+  const removeTemplate = (id) => {
+    setTemplates((prev) => deleteTemplateRecord(prev, id));
+  };
+
+  const bulkCompleteTasks = (ids) => {
+    const { tasks: nextTasks, newlyCompleted } = bulkCompleteTaskRecords(tasks, ids);
+    setTasks(nextTasks);
+    newlyCompleted.forEach((t) => {
+      if (t.completedAt) {
+        setCompletionEvents((prev) =>
+          recordCompletionEvent(prev, {
+            taskId: t.id,
+            taskTitle: t.title,
+            priority: t.priority,
+            category: t.category,
+            timestamp: t.completedAt,
+          })
+        );
+      }
+      clearTaskAlarmState(t.id);
+    });
+  };
+
+  const bulkDeleteTasks = (ids) => {
+    setTasks((prev) => bulkDeleteTaskRecords(prev, ids));
+    ids.forEach((id) => clearTaskAlarmState(id));
+  };
+
+  const bulkUpdateTasks = (ids, updates) => {
+    setTasks((prev) => bulkUpdateTaskField(prev, ids, updates));
+  };
+
+  const restoreFromBackup = (validatedData) => {
+    if (!validatedData) return;
+    stopAlarmAudio();
+    setActiveAccountabilityAlert(null);
+    setActiveReminder(null);
+    setTasks(validatedData.tasks || []);
+    setCompletionEvents(validatedData.completionEvents || []);
+    setTemplates(validatedData.templates || []);
+    setMissedEvents(validatedData.missedEvents || []);
+    if (validatedData.dailyPlan) {
+      setDailyPlan(validatedData.dailyPlan);
+    }
+    if (validatedData.accountabilitySettings) {
+      setAccountabilitySettings(validatedData.accountabilitySettings);
+    }
+  };
+
   const dailyPlanMetrics = useMemo(
     () => computeDailyPlanMetrics(dailyPlan, tasks),
     [dailyPlan, tasks]
@@ -437,6 +515,15 @@ export function TaskProvider({ children }) {
       reorderDailyPlan,
       applySmartPlanOrder,
       setDailyCapacityMinutes,
+      templates,
+      addTemplate,
+      editTemplate,
+      removeTemplate,
+      toggleSubtask,
+      bulkCompleteTasks,
+      bulkDeleteTasks,
+      bulkUpdateTasks,
+      restoreFromBackup,
       addTask,
       editTask,
       removeTask,
@@ -454,6 +541,7 @@ export function TaskProvider({ children }) {
       activeAccountabilityAlert,
       dailyPlan,
       dailyPlanMetrics,
+      templates,
     ]
   );
 

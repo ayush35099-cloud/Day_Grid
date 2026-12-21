@@ -167,6 +167,10 @@ export function FocusProvider({ children }) {
     setCompletionNotice(null);
   };
 
+  const restoreFocusSessions = (nextSessions) => {
+    setSessions(Array.isArray(nextSessions) ? nextSessions : []);
+  };
+
   const todaySummary = useMemo(
     () => getTodayFocusSummary(sessions, toLocalDateKey()),
     [sessions]
@@ -205,6 +209,7 @@ export function FocusProvider({ children }) {
       resetTimer,
       toggleMute,
       startFocusWithTask,
+      restoreFocusSessions,
     }),
     [
       mode,

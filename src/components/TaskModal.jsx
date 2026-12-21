@@ -1,8 +1,42 @@
-import { useEffect, useState } from 'react';
-import { Bell, X, Tag } from 'lucide-react';
-import { CATEGORIES, PRIORITIES, computeReminderAt, getTodayDateString } from '../utils/taskUtils';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Bell,
+  GitBranch,
+  ListChecks,
+  Plus,
+  Repeat,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useTasks } from '../context/TaskContext';
+import { wouldCreateCircularDependency } from '../utils/dependencyUtils';
+import {
+  CATEGORIES,
+  PRIORITIES,
+  computeReminderAt,
+  getTodayDateString,
+} from '../utils/taskUtils';
 
-export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = null }) {
+// Safe fallback if named export differs
+const FREQ_OPTIONS = [
+  { value: 'none', label: 'Does not repeat' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'custom', label: 'Custom (every N days)' },
+];
+
+export default function TaskModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  initialTask = null,
+  initialTemplate = null,
+}) {
+  const { tasks } = useTasks();
   const isEditing = Boolean(initialTask);
 
   const [title, setTitle] = useState('');
@@ -14,6 +48,15 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
   const [reminderTime, setReminderTime] = useState('');
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
+
+  // Phase 6: Subtasks, Recurrence, Dependencies
+  const [subtasks, setSubtasks] = useState([]);
+  const [subtaskInput, setSubtaskInput] = useState('');
+  const [recFrequency, setRecFrequency] = useState('none');
+  const [recInterval, setRecInterval] = useState(1);
+  const [recEndDate, setRecEndDate] = useState('');
+  const [dependsOn, setDependsOn] = useState([]);
+
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -28,6 +71,37 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       setReminderDate(initialTask.reminderDate || '');
       setReminderTime(initialTask.reminderTime || '');
       setTags(Array.isArray(initialTask.tags) ? initialTask.tags : []);
+      setSubtasks(
+        Array.isArray(initialTask.subtasks)
+          ? initialTask.subtasks.map((s) => ({ ...s }))
+          : []
+      );
+      setRecFrequency(initialTask.recurrence?.frequency || 'none');
+      setRecInterval(initialTask.recurrence?.interval || 1);
+      setRecEndDate(initialTask.recurrence?.endDate || '');
+      setDependsOn(Array.isArray(initialTask.dependsOn) ? initialTask.dependsOn : []);
+    } else if (initialTemplate) {
+      setTitle(initialTemplate.title || '');
+      setDescription(initialTemplate.description || '');
+      setPriority(initialTemplate.priority || 'Medium');
+      setDueDate(getTodayDateString());
+      setCategory(initialTemplate.category || 'Work');
+      setReminderDate('');
+      setReminderTime('');
+      setTags([]);
+      setSubtasks(
+        Array.isArray(initialTemplate.subtasks)
+          ? initialTemplate.subtasks.map((s, idx) => ({
+              id: `sub_${Date.now()}_${idx}`,
+              title: s.title,
+              completed: false,
+            }))
+          : []
+      );
+      setRecFrequency('none');
+      setRecInterval(1);
+      setRecEndDate('');
+      setDependsOn([]);
     } else {
       setTitle('');
       setDescription('');
@@ -37,10 +111,16 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       setReminderDate('');
       setReminderTime('');
       setTags([]);
+      setSubtasks([]);
+      setRecFrequency('none');
+      setRecInterval(1);
+      setRecEndDate('');
+      setDependsOn([]);
     }
     setTagInput('');
+    setSubtaskInput('');
     setErrors({});
-  }, [isOpen, initialTask]);
+  }, [isOpen, initialTask, initialTemplate]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -50,6 +130,17 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
+
+  const candidateDependencies = useMemo(() => {
+    return tasks
+      .filter((t) => !t.completed && t.id !== initialTask?.id)
+      .map((t) => ({
+        task: t,
+        createsCycle: initialTask
+          ? wouldCreateCircularDependency(tasks, initialTask.id, t.id)
+          : false,
+      }));
+  }, [tasks, initialTask]);
 
   if (!isOpen) return null;
 
@@ -79,6 +170,34 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
 
   const removeTag = (tagToRemove) => {
     setTags((prev) => prev.filter((t) => t !== tagToRemove));
+  };
+
+  const handleAddSubtask = () => {
+    const trimmed = subtaskInput.trim();
+    if (!trimmed) return;
+    setSubtasks((prev) => [
+      ...prev,
+      {
+        id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: trimmed,
+        completed: false,
+      },
+    ]);
+    setSubtaskInput('');
+  };
+
+  const moveSubtask = (fromIdx, toIdx) => {
+    if (toIdx < 0 || toIdx >= subtasks.length) return;
+    const next = [...subtasks];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setSubtasks(next);
+  };
+
+  const toggleDependency = (depId) => {
+    setDependsOn((prev) =>
+      prev.includes(depId) ? prev.filter((id) => id !== depId) : [...prev, depId]
+    );
   };
 
   const validate = () => {
@@ -130,6 +249,16 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       ? commitPendingTags(tagInput, tags)
       : tags;
 
+    const recurrence =
+      recFrequency !== 'none'
+        ? {
+            frequency: recFrequency,
+            interval: Math.max(1, Number(recInterval) || 1),
+            startDate: dueDate || getTodayDateString(),
+            endDate: recEndDate || '',
+          }
+        : null;
+
     onSubmit({
       title: title.trim(),
       description: description.trim(),
@@ -139,6 +268,9 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       reminderDate,
       reminderTime,
       tags: finalTags,
+      subtasks,
+      recurrence,
+      dependsOn,
     });
     onClose();
   };
@@ -152,19 +284,19 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-dg-border bg-dg-card shadow-2xl"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-dg-border bg-dg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-dg-border px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-dg-border bg-dg-card px-5 py-4">
           <div>
             <h2 id="task-modal-title" className="text-base font-semibold text-dg-text">
               {isEditing ? 'Edit Task' : 'Add New Task'}
             </h2>
             <p className="text-xs text-dg-muted">
               {isEditing
-                ? 'Update task details, priority, or schedule.'
-                : 'Create a task with priority and due date.'}
+                ? 'Update task details, subtasks, recurrence, or dependencies.'
+                : 'Create a task with priority, subtasks, recurrence, or dependencies.'}
             </p>
           </div>
           <button
@@ -214,7 +346,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
             </label>
             <textarea
               id="task-description"
-              rows={3}
+              rows={2}
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
@@ -224,11 +356,6 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
               placeholder="Add context, acceptance criteria, or links..."
               className="mt-1.5 w-full resize-none rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text placeholder-dg-muted outline-none transition-colors focus:border-dg-emerald"
             />
-            {errors.description && (
-              <p className="mt-1 text-xs text-dg-text" role="alert">
-                {errors.description}
-              </p>
-            )}
           </div>
 
           {/* Priority, Category, Due Date */}
@@ -283,13 +410,173 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                 }}
                 className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none transition-colors focus:border-dg-emerald scheme-dark"
               />
-              {errors.dueDate && (
-                <p className="mt-1 text-xs text-dg-text" role="alert">
-                  {errors.dueDate}
-                </p>
+            </div>
+          </div>
+
+          {/* Subtasks / Checklist */}
+          <div className="space-y-2 rounded-lg border border-dg-border bg-dg-elevated/50 p-3">
+            <label className="flex items-center gap-1.5 text-xs font-medium text-dg-text">
+              <ListChecks className="h-3.5 w-3.5 text-dg-emerald" />
+              Subtasks / Checklist
+            </label>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={subtaskInput}
+                onChange={(e) => setSubtaskInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddSubtask();
+                  }
+                }}
+                placeholder="Add a subtask step..."
+                className="h-8 flex-1 rounded-md border border-dg-border bg-dg-elevated px-2.5 text-xs text-dg-text placeholder-dg-muted outline-none focus:border-dg-emerald"
+              />
+              <button
+                type="button"
+                onClick={handleAddSubtask}
+                className="inline-flex h-8 items-center gap-1 rounded-md border border-dg-border bg-dg-card px-2.5 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+              >
+                <Plus className="h-3 w-3 text-dg-emerald" />
+                Add
+              </button>
+            </div>
+
+            {subtasks.length > 0 && (
+              <ul className="space-y-1.5 pt-1">
+                {subtasks.map((st, idx) => (
+                  <li key={st.id} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={st.title}
+                      onChange={(e) =>
+                        setSubtasks((prev) =>
+                          prev.map((item) =>
+                            item.id === st.id ? { ...item, title: e.target.value } : item
+                          )
+                        )
+                      }
+                      className="h-7 flex-1 rounded border border-dg-border bg-dg-elevated px-2 text-xs text-dg-text outline-none focus:border-dg-emerald"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => moveSubtask(idx, idx - 1)}
+                      disabled={idx === 0}
+                      aria-label="Move subtask up"
+                      className="text-dg-muted hover:text-dg-text disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSubtask(idx, idx + 1)}
+                      disabled={idx === subtasks.length - 1}
+                      aria-label="Move subtask down"
+                      className="text-dg-muted hover:text-dg-text disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSubtasks((prev) => prev.filter((item) => item.id !== st.id))
+                      }
+                      aria-label="Delete subtask"
+                      className="text-dg-muted hover:text-dg-text cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Recurrence */}
+          <div className="space-y-2 rounded-lg border border-dg-border bg-dg-elevated/50 p-3">
+            <label className="flex items-center gap-1.5 text-xs font-medium text-dg-text">
+              <Repeat className="h-3.5 w-3.5 text-dg-emerald" />
+              Recurrence
+            </label>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <select
+                aria-label="Recurrence frequency"
+                value={recFrequency}
+                onChange={(e) => setRecFrequency(e.target.value)}
+                className="h-8 rounded-md border border-dg-border bg-dg-elevated px-2.5 text-xs text-dg-text outline-none focus:border-dg-emerald"
+              >
+                {FREQ_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              {recFrequency !== 'none' && (
+                <>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-dg-muted">Every</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="365"
+                      aria-label="Recurrence interval"
+                      value={recInterval}
+                      onChange={(e) => setRecInterval(Math.max(1, Number(e.target.value) || 1))}
+                      className="h-8 w-16 rounded-md border border-dg-border bg-dg-elevated px-2 text-xs text-dg-text outline-none focus:border-dg-emerald"
+                    />
+                  </div>
+
+                  <input
+                    type="date"
+                    aria-label="Recurrence end date"
+                    value={recEndDate}
+                    onChange={(e) => setRecEndDate(e.target.value)}
+                    title="Optional end date"
+                    className="h-8 rounded-md border border-dg-border bg-dg-elevated px-2 text-xs text-dg-text outline-none focus:border-dg-emerald scheme-dark"
+                  />
+                </>
               )}
             </div>
           </div>
+
+          {/* Dependencies */}
+          {candidateDependencies.length > 0 && (
+            <div className="space-y-2 rounded-lg border border-dg-border bg-dg-elevated/50 p-3">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-dg-text">
+                <GitBranch className="h-3.5 w-3.5 text-dg-emerald" />
+                Blocked By (Prerequisites)
+              </label>
+              <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
+                {candidateDependencies.map(({ task: depTask, createsCycle }) => {
+                  const checked = dependsOn.includes(depTask.id);
+                  return (
+                    <label
+                      key={depTask.id}
+                      className={`flex items-center gap-2 text-xs ${
+                        createsCycle ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={createsCycle}
+                        checked={checked}
+                        onChange={() => toggleDependency(depTask.id)}
+                        className="accent-dg-emerald"
+                      />
+                      <span className="truncate text-dg-text">{depTask.title}</span>
+                      {createsCycle && (
+                        <span className="text-[10px] text-dg-muted">(circular)</span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Optional Reminder */}
           <div>

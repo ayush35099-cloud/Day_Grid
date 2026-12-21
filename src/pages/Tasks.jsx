@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   ClipboardList,
+  FileText,
   Plus,
   Search,
   SlidersHorizontal,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
 import {
@@ -20,6 +24,7 @@ import {
 import TaskItem from '../components/TaskItem';
 import TaskModal from '../components/TaskModal';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import TemplateManagerModal from '../components/TemplateManagerModal';
 
 const VIEWS = [
   { id: 'all', label: 'All Tasks' },
@@ -30,7 +35,17 @@ const VIEWS = [
 ];
 
 export default function Tasks({ searchQuery = '' }) {
-  const { tasks, recentMissedCount, addTask, editTask, removeTask, toggleTask } = useTasks();
+  const {
+    tasks,
+    recentMissedCount,
+    addTask,
+    editTask,
+    removeTask,
+    toggleTask,
+    bulkCompleteTasks,
+    bulkDeleteTasks,
+    bulkUpdateTasks,
+  } = useTasks();
 
   const [activeView, setActiveView] = useState('all');
   const [localSearch, setLocalSearch] = useState('');
@@ -40,7 +55,15 @@ export default function Tasks({ searchQuery = '' }) {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [activeTemplate, setActiveTemplate] = useState(null);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [deletingTask, setDeletingTask] = useState(null);
+
+  // Phase 6: Bulk selection & actions
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkDate, setBulkDate] = useState('');
+  const [bulkFeedback, setBulkFeedback] = useState('');
 
   const todayStr = getTodayDateString();
   const combinedQuery = (localSearch || searchQuery).trim().toLowerCase();
@@ -115,11 +138,20 @@ export default function Tasks({ searchQuery = '' }) {
 
   const handleOpenAdd = () => {
     setEditingTask(null);
+    setActiveTemplate(null);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (task) => {
     setEditingTask(task);
+    setActiveTemplate(null);
+    setIsModalOpen(true);
+  };
+
+  const handleUseTemplate = (tpl) => {
+    setIsTemplateModalOpen(false);
+    setEditingTask(null);
+    setActiveTemplate(tpl);
     setIsModalOpen(true);
   };
 
@@ -133,7 +165,24 @@ export default function Tasks({ searchQuery = '' }) {
 
   const handleConfirmDelete = (id) => {
     removeTask(id);
+    setSelectedIds((prev) => prev.filter((item) => item !== id));
     setDeletingTask(null);
+  };
+
+  const toggleSelectId = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const selectAllVisible = () => {
+    const visibleIds = filteredTasks.map((t) => t.id);
+    setSelectedIds(visibleIds);
+  };
+
+  const showFeedback = (msg) => {
+    setBulkFeedback(msg);
+    setTimeout(() => setBulkFeedback(''), 3500);
   };
 
   return (
@@ -154,46 +203,230 @@ export default function Tasks({ searchQuery = '' }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="inline-flex items-center gap-2 self-start rounded-lg bg-dg-emerald px-4 py-2 text-xs font-semibold text-dg-bg transition-colors hover:bg-dg-emerald-soft cursor-pointer"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          <span>Add Task</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={() => setIsTemplateModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-card px-3.5 py-2 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+          >
+            <FileText className="h-3.5 w-3.5 text-dg-emerald" />
+            <span>Templates</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="inline-flex items-center gap-2 rounded-lg bg-dg-emerald px-4 py-2 text-xs font-semibold text-dg-bg transition-colors hover:bg-dg-emerald-soft cursor-pointer"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>Add Task</span>
+          </button>
+        </div>
       </div>
 
       {/* View tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-dg-border pb-3">
-        {VIEWS.map((view) => {
-          const isActive = activeView === view.id;
-          const count = viewCounts[view.id];
-          return (
-            <button
-              key={view.id}
-              type="button"
-              onClick={() => setActiveView(view.id)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                isActive
-                  ? 'border-dg-emerald/50 bg-dg-emerald/15 text-dg-emerald'
-                  : 'border-dg-border bg-dg-card text-dg-muted hover:bg-dg-hover hover:text-dg-text'
-              }`}
-            >
-              <span>{view.label}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dg-border pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {VIEWS.map((view) => {
+            const isActive = activeView === view.id;
+            const count = viewCounts[view.id];
+            return (
+              <button
+                key={view.id}
+                type="button"
+                onClick={() => setActiveView(view.id)}
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-dg-emerald/25 text-dg-emerald-soft'
-                    : 'bg-dg-elevated text-dg-muted'
+                    ? 'border-dg-emerald/50 bg-dg-emerald/15 text-dg-emerald'
+                    : 'border-dg-border bg-dg-card text-dg-muted hover:bg-dg-hover hover:text-dg-text'
                 }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+                <span>{view.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                    isActive
+                      ? 'bg-dg-emerald/25 text-dg-emerald-soft'
+                      : 'bg-dg-elevated text-dg-muted'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {filteredTasks.length > 0 && (
+          <button
+            type="button"
+            onClick={
+              selectedIds.length === filteredTasks.length
+                ? () => setSelectedIds([])
+                : selectAllVisible
+            }
+            className="text-xs text-dg-muted hover:text-dg-text cursor-pointer"
+          >
+            {selectedIds.length === filteredTasks.length
+              ? 'Deselect All'
+              : 'Select All'}
+          </button>
+        )}
       </div>
+
+      {/* Bulk Feedback Banner */}
+      {bulkFeedback && (
+        <div
+          role="status"
+          className="flex items-center justify-between rounded-xl border border-dg-emerald bg-dg-card px-4 py-2.5 text-xs text-dg-text"
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-dg-emerald" />
+            {bulkFeedback}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBulkFeedback('')}
+            className="text-dg-muted hover:text-dg-text cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dg-emerald/60 bg-dg-card px-4 py-3">
+          <span className="font-mono text-xs font-semibold text-dg-emerald">
+            {selectedIds.length} selected
+          </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const count = selectedIds.length;
+                bulkCompleteTasks(selectedIds);
+                setSelectedIds([]);
+                showFeedback(`Marked ${count} task(s) complete.`);
+              }}
+              className="inline-flex items-center gap-1 rounded-md bg-dg-emerald px-2.5 py-1.5 text-[11px] font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+            >
+              <Check className="h-3 w-3 stroke-[2.5]" />
+              Complete
+            </button>
+
+            <select
+              aria-label="Bulk change priority"
+              defaultValue=""
+              onChange={(e) => {
+                if (!e.target.value) return;
+                const count = selectedIds.length;
+                bulkUpdateTasks(selectedIds, { priority: e.target.value });
+                showFeedback(`Updated priority to ${e.target.value} for ${count} task(s).`);
+                e.target.value = '';
+              }}
+              className="h-7 rounded-md border border-dg-border bg-dg-elevated px-2 text-[11px] text-dg-text outline-none"
+            >
+              <option value="">Set Priority...</option>
+              {PRIORITIES.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.code} · {p.value}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Bulk change category"
+              defaultValue=""
+              onChange={(e) => {
+                if (!e.target.value) return;
+                const count = selectedIds.length;
+                bulkUpdateTasks(selectedIds, { category: e.target.value });
+                showFeedback(`Moved ${count} task(s) to ${e.target.value}.`);
+                e.target.value = '';
+              }}
+              className="h-7 rounded-md border border-dg-border bg-dg-elevated px-2 text-[11px] text-dg-text outline-none"
+            >
+              <option value="">Set Category...</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex items-center gap-1">
+              <input
+                type="date"
+                aria-label="Bulk reschedule due date"
+                value={bulkDate}
+                onChange={(e) => setBulkDate(e.target.value)}
+                className="h-7 rounded-md border border-dg-border bg-dg-elevated px-2 text-[11px] text-dg-text outline-none scheme-dark"
+              />
+              {bulkDate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const count = selectedIds.length;
+                    bulkUpdateTasks(selectedIds, { dueDate: bulkDate });
+                    setBulkDate('');
+                    showFeedback(`Rescheduled ${count} task(s) to ${bulkDate}.`);
+                  }}
+                  className="h-7 rounded-md border border-dg-border bg-dg-elevated px-2 text-[11px] text-dg-text hover:border-dg-emerald cursor-pointer"
+                >
+                  Apply
+                </button>
+              )}
+            </div>
+
+            {!confirmBulkDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmBulkDelete(true)}
+                className="inline-flex items-center gap-1 rounded-md border border-dg-border bg-dg-elevated px-2.5 py-1.5 text-[11px] font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" />
+                Delete
+              </button>
+            ) : (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const count = selectedIds.length;
+                    bulkDeleteTasks(selectedIds);
+                    setSelectedIds([]);
+                    setConfirmBulkDelete(false);
+                    showFeedback(`Deleted ${count} task(s).`);
+                  }}
+                  className="rounded-md bg-dg-text px-2.5 py-1 text-[11px] font-semibold text-dg-bg cursor-pointer"
+                >
+                  Confirm Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmBulkDelete(false)}
+                  className="rounded-md border border-dg-border bg-dg-elevated px-2 py-1 text-[11px] text-dg-muted cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedIds([]);
+                setConfirmBulkDelete(false);
+              }}
+              aria-label="Clear selection"
+              className="text-dg-muted hover:text-dg-text cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Search & Filters */}
       <div className="flex flex-col gap-3 rounded-xl border border-dg-border bg-dg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
@@ -321,6 +554,9 @@ export default function Tasks({ searchQuery = '' }) {
                     onToggle={toggleTask}
                     onEdit={handleOpenEdit}
                     onDelete={setDeletingTask}
+                    selectable
+                    selected={selectedIds.includes(task.id)}
+                    onSelectToggle={toggleSelectId}
                   />
                 ))}
               </div>
@@ -349,6 +585,9 @@ export default function Tasks({ searchQuery = '' }) {
                     onToggle={toggleTask}
                     onEdit={handleOpenEdit}
                     onDelete={setDeletingTask}
+                    selectable
+                    selected={selectedIds.includes(task.id)}
+                    onSelectToggle={toggleSelectId}
                   />
                 ))}
               </div>
@@ -363,9 +602,18 @@ export default function Tasks({ searchQuery = '' }) {
         onClose={() => {
           setIsModalOpen(false);
           setEditingTask(null);
+          setActiveTemplate(null);
         }}
         onSubmit={handleModalSubmit}
         initialTask={editingTask}
+        initialTemplate={activeTemplate}
+      />
+
+      {/* Task Templates Modal */}
+      <TemplateManagerModal
+        isOpen={isTemplateModalOpen}
+        onClose={() => setIsTemplateModalOpen(false)}
+        onUseTemplate={handleUseTemplate}
       />
 
       {/* Delete Confirmation Modal */}

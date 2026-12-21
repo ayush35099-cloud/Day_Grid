@@ -3,20 +3,35 @@ import {
   computeReminderAt,
   getTodayDateString,
 } from '../utils/taskUtils.js';
+import {
+  calculateNextOccurrenceDate,
+  normalizeRecurrence,
+} from '../utils/recurrenceUtils.js';
 
 const STORAGE_KEY = 'daygrid_tasks_v1';
 
-function generateUniqueId(existingTasks = []) {
+function generateUniqueId(existingTasks = [], prefix = 'task_') {
   const existingIds = new Set(existingTasks.map((t) => t.id));
   let candidate = '';
   do {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      candidate = `task_${crypto.randomUUID()}`;
+      candidate = `${prefix}${crypto.randomUUID()}`;
     } else {
-      candidate = `task_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      candidate = `${prefix}${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     }
   } while (existingIds.has(candidate));
   return candidate;
+}
+
+function normalizeSubtasks(subtasks = []) {
+  if (!Array.isArray(subtasks)) return [];
+  return subtasks
+    .filter((s) => s && typeof s.title === 'string' && s.title.trim().length > 0)
+    .map((s, idx) => ({
+      id: s.id || `sub_${Date.now()}_${idx}`,
+      title: s.title.trim(),
+      completed: Boolean(s.completed),
+    }));
 }
 
 function getInitialSeedTasks() {
@@ -35,6 +50,11 @@ function getInitialSeedTasks() {
       dueDate: today,
       category: 'Coding',
       tags: ['backend', 'security'],
+      subtasks: [],
+      dependsOn: [],
+      recurrence: null,
+      seriesId: null,
+      occurrenceIndex: 1,
       reminderDate: tomorrow,
       reminderTime: '09:30',
       reminderAt: computeReminderAt(tomorrow, '09:30'),
@@ -52,6 +72,11 @@ function getInitialSeedTasks() {
       dueDate: today,
       category: 'Work',
       tags: ['planning'],
+      subtasks: [],
+      dependsOn: [],
+      recurrence: null,
+      seriesId: null,
+      occurrenceIndex: 1,
       reminderDate: '',
       reminderTime: '',
       reminderAt: null,
@@ -69,6 +94,11 @@ function getInitialSeedTasks() {
       dueDate: tomorrow,
       category: 'Study',
       tags: ['architecture'],
+      subtasks: [],
+      dependsOn: [],
+      recurrence: null,
+      seriesId: null,
+      occurrenceIndex: 1,
       reminderDate: '',
       reminderTime: '',
       reminderAt: null,
@@ -86,6 +116,11 @@ function getInitialSeedTasks() {
       dueDate: yesterday,
       category: 'Projects',
       tags: ['daygrid'],
+      subtasks: [],
+      dependsOn: [],
+      recurrence: null,
+      seriesId: null,
+      occurrenceIndex: 1,
       reminderDate: '',
       reminderTime: '',
       reminderAt: null,
@@ -103,6 +138,11 @@ function getInitialSeedTasks() {
       dueDate: nextWeek,
       category: 'Personal',
       tags: ['health'],
+      subtasks: [],
+      dependsOn: [],
+      recurrence: null,
+      seriesId: null,
+      occurrenceIndex: 1,
       reminderDate: '',
       reminderTime: '',
       reminderAt: null,
@@ -120,6 +160,11 @@ function getInitialSeedTasks() {
       dueDate: today,
       category: 'Coding',
       tags: ['ui', 'tailwind'],
+      subtasks: [],
+      dependsOn: [],
+      recurrence: null,
+      seriesId: null,
+      occurrenceIndex: 1,
       reminderDate: '',
       reminderTime: '',
       reminderAt: null,
@@ -141,6 +186,11 @@ function normalizeTask(task) {
 
   return {
     ...task,
+    subtasks: normalizeSubtasks(task.subtasks),
+    dependsOn: Array.isArray(task.dependsOn) ? task.dependsOn : [],
+    recurrence: normalizeRecurrence(task.recurrence, task.dueDate),
+    seriesId: task.seriesId || null,
+    occurrenceIndex: task.occurrenceIndex || 1,
     reminderDate,
     reminderTime,
     reminderAt,
@@ -179,6 +229,10 @@ export function createTaskRecord(existingTasks, input) {
   const reminderDate = input.reminderDate || '';
   const reminderTime = input.reminderTime || '';
   const reminderAt = computeReminderAt(reminderDate, reminderTime);
+  const recurrence = normalizeRecurrence(input.recurrence, input.dueDate);
+  const seriesId = recurrence
+    ? input.seriesId || `series_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+    : null;
 
   const newTask = {
     id: generateUniqueId(existingTasks),
@@ -188,6 +242,11 @@ export function createTaskRecord(existingTasks, input) {
     dueDate: input.dueDate || '',
     category: input.category || 'Work',
     tags: Array.isArray(input.tags) ? input.tags : [],
+    subtasks: normalizeSubtasks(input.subtasks),
+    dependsOn: Array.isArray(input.dependsOn) ? input.dependsOn : [],
+    recurrence,
+    seriesId,
+    occurrenceIndex: input.occurrenceIndex || 1,
     reminderDate,
     reminderTime,
     reminderAt,
@@ -204,6 +263,7 @@ export function updateTaskRecord(existingTasks, id, updates) {
   return existingTasks.map((task) => {
     if (task.id !== id) return task;
 
+    const nextDueDate = updates.dueDate !== undefined ? updates.dueDate : task.dueDate;
     const nextReminderDate =
       updates.reminderDate !== undefined ? updates.reminderDate : task.reminderDate || '';
     const nextReminderTime =
@@ -223,6 +283,15 @@ export function updateTaskRecord(existingTasks, id, updates) {
       nextNotificationStatus = 'scheduled';
     }
 
+    const nextRecurrence =
+      updates.recurrence !== undefined
+        ? normalizeRecurrence(updates.recurrence, nextDueDate)
+        : task.recurrence;
+
+    const nextSeriesId = nextRecurrence
+      ? task.seriesId || `series_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+      : null;
+
     return {
       ...task,
       title: updates.title !== undefined ? updates.title.trim() : task.title,
@@ -231,9 +300,17 @@ export function updateTaskRecord(existingTasks, id, updates) {
           ? updates.description.trim()
           : task.description,
       priority: updates.priority ?? task.priority,
-      dueDate: updates.dueDate ?? task.dueDate,
+      dueDate: nextDueDate,
       category: updates.category ?? task.category,
       tags: Array.isArray(updates.tags) ? updates.tags : task.tags,
+      subtasks:
+        updates.subtasks !== undefined
+          ? normalizeSubtasks(updates.subtasks)
+          : task.subtasks || [],
+      dependsOn:
+        updates.dependsOn !== undefined ? updates.dependsOn : task.dependsOn || [],
+      recurrence: nextRecurrence,
+      seriesId: nextSeriesId,
       reminderDate: nextReminderDate,
       reminderTime: nextReminderTime,
       reminderAt: nextReminderAt,
@@ -244,14 +321,62 @@ export function updateTaskRecord(existingTasks, id, updates) {
 }
 
 export function deleteTaskRecord(existingTasks, id) {
-  return existingTasks.filter((task) => task.id !== id);
+  return existingTasks
+    .filter((task) => task.id !== id)
+    .map((task) =>
+      Array.isArray(task.dependsOn) && task.dependsOn.includes(id)
+        ? { ...task, dependsOn: task.dependsOn.filter((d) => d !== id) }
+        : task
+    );
+}
+
+/**
+ * Generates the next occurrence for a completed recurring task while preventing
+ * duplicates (same seriesId + dueDate).
+ */
+export function generateNextRecurringTask(existingTasks, completedTask) {
+  if (!completedTask || !completedTask.recurrence) return existingTasks;
+
+  const baseDate =
+    completedTask.dueDate ||
+    completedTask.recurrence.startDate ||
+    getTodayDateString();
+  const nextDueDate = calculateNextOccurrenceDate(baseDate, completedTask.recurrence);
+  if (!nextDueDate) return existingTasks;
+
+  const seriesId = completedTask.seriesId || completedTask.id;
+  const alreadyExists = existingTasks.some(
+    (t) => t.seriesId === seriesId && t.dueDate === nextDueDate
+  );
+  if (alreadyExists) return existingTasks;
+
+  const resetSubtasks = Array.isArray(completedTask.subtasks)
+    ? completedTask.subtasks.map((s) => ({ ...s, completed: false }))
+    : [];
+
+  return createTaskRecord(existingTasks, {
+    title: completedTask.title,
+    description: completedTask.description,
+    priority: completedTask.priority,
+    dueDate: nextDueDate,
+    category: completedTask.category,
+    tags: completedTask.tags,
+    subtasks: resetSubtasks,
+    dependsOn: [],
+    recurrence: completedTask.recurrence,
+    seriesId,
+    occurrenceIndex: (completedTask.occurrenceIndex || 1) + 1,
+    reminderDate: completedTask.reminderTime ? nextDueDate : '',
+    reminderTime: completedTask.reminderTime || '',
+  });
 }
 
 export function toggleTaskCompletionRecord(existingTasks, id) {
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
+  let completedRecurringTask = null;
 
-  return existingTasks.map((task) => {
+  const updated = existingTasks.map((task) => {
     if (task.id !== id) return task;
     const nextCompleted = !task.completed;
     const history = Array.isArray(task.completionHistory)
@@ -263,7 +388,6 @@ export function toggleTaskCompletionRecord(existingTasks, id) {
       timestamp: nowIso,
     });
 
-    // Prevent completed tasks from triggering unwanted reminders
     let nextNotificationStatus = task.notificationStatus || 'none';
     if (nextCompleted) {
       if (nextNotificationStatus === 'scheduled') {
@@ -272,15 +396,82 @@ export function toggleTaskCompletionRecord(existingTasks, id) {
     } else if (task.reminderAt) {
       const reminderMs = new Date(task.reminderAt).getTime();
       nextNotificationStatus =
-        !Number.isNaN(reminderMs) && reminderMs > nowMs ? 'scheduled' : task.notificationStatus;
+        !Number.isNaN(reminderMs) && reminderMs > nowMs
+          ? 'scheduled'
+          : task.notificationStatus;
     }
 
-    return {
+    const nextTask = {
       ...task,
       completed: nextCompleted,
       completedAt: nextCompleted ? nowIso : null,
       notificationStatus: nextNotificationStatus,
       completionHistory: history,
+    };
+
+    if (nextCompleted && nextTask.recurrence) {
+      completedRecurringTask = nextTask;
+    }
+
+    return nextTask;
+  });
+
+  if (completedRecurringTask) {
+    return generateNextRecurringTask(updated, completedRecurringTask);
+  }
+
+  return updated;
+}
+
+export function toggleSubtaskRecord(existingTasks, taskId, subtaskId) {
+  return existingTasks.map((task) => {
+    if (task.id !== taskId) return task;
+    const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+    return {
+      ...task,
+      subtasks: subtasks.map((st) =>
+        st.id === subtaskId ? { ...st, completed: !st.completed } : st
+      ),
+    };
+  });
+}
+
+export function bulkCompleteTaskRecords(existingTasks, ids = []) {
+  const idSet = new Set(ids);
+  let nextTasks = [...existingTasks];
+  const newlyCompleted = [];
+
+  idSet.forEach((id) => {
+    const target = nextTasks.find((t) => t.id === id);
+    if (target && !target.completed) {
+      nextTasks = toggleTaskCompletionRecord(nextTasks, id);
+      const updated = nextTasks.find((t) => t.id === id);
+      if (updated) newlyCompleted.push(updated);
+    }
+  });
+
+  return { tasks: nextTasks, newlyCompleted };
+}
+
+export function bulkDeleteTaskRecords(existingTasks, ids = []) {
+  const idSet = new Set(ids);
+  return existingTasks
+    .filter((t) => !idSet.has(t.id))
+    .map((t) =>
+      Array.isArray(t.dependsOn)
+        ? { ...t, dependsOn: t.dependsOn.filter((d) => !idSet.has(d)) }
+        : t
+    );
+}
+
+export function bulkUpdateTaskField(existingTasks, ids = [], updates = {}) {
+  const idSet = new Set(ids);
+  return existingTasks.map((task) => {
+    if (!idSet.has(task.id)) return task;
+    return {
+      ...task,
+      ...updates,
+      updatedAt: new Date().toISOString(),
     };
   });
 }
