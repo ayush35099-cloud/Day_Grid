@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ListTodo, CheckCircle2, Clock, Flame } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import ContributionGraph from '../components/ContributionGraph';
+import SmartSuggestions from '../components/SmartSuggestions';
 import TaskPreview from '../components/TaskPreview';
 import { useTasks } from '../context/TaskContext';
 import { getAvailableYears } from '../utils/productivityUtils';
@@ -163,6 +164,9 @@ export default function Dashboard({ searchQuery }) {
 
       {/* Today's tasks preview */}
       <TaskPreview searchQuery={searchQuery} />
+
+      {/* Smart Task Suggestions */}
+      <SmartSuggestions limit={3} />
     </div>
   );
 }

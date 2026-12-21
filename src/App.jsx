@@ -8,7 +8,9 @@ import ReminderToast from './components/ReminderToast';
 import AccountabilityAlarmPanel from './components/AccountabilityAlarmPanel';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
+import DailyPlan from './pages/DailyPlan';
 import Focus from './pages/Focus';
+import WeeklyReports from './pages/WeeklyReports';
 import Productivity from './pages/Productivity';
 import Calendar from './pages/Calendar';
 import Settings from './pages/Settings';
@@ -16,7 +18,9 @@ import Settings from './pages/Settings';
 const PAGE_TITLES = {
   '/': 'Overview',
   '/tasks': 'My Tasks',
+  '/daily-plan': 'Daily Plan',
   '/focus': 'Focus Mode',
+  '/reports': 'Weekly Reports',
   '/productivity': 'Productivity',
   '/calendar': 'Calendar',
   '/settings': 'Settings',
@@ -53,7 +57,9 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Dashboard searchQuery={searchQuery} />} />
               <Route path="/tasks" element={<Tasks searchQuery={searchQuery} />} />
+              <Route path="/daily-plan" element={<DailyPlan />} />
               <Route path="/focus" element={<Focus />} />
+              <Route path="/reports" element={<WeeklyReports />} />
               <Route path="/productivity" element={<Productivity />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/settings" element={<Settings />} />

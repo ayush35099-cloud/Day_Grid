@@ -31,6 +31,16 @@ import {
   setActiveAudioVolume,
   stopAlarmAudio,
 } from '../utils/audioAlarm';
+import {
+  addTaskToPlan,
+  computeDailyPlanMetrics,
+  getSmartOrderedPlanItems,
+  loadDailyPlan,
+  removeTaskFromPlan,
+  reorderPlanItems,
+  saveDailyPlan,
+  updatePlanItemDuration,
+} from '../services/dailyPlanService';
 import { toLocalDateKey } from '../utils/dateUtils';
 import {
   build365DayGrid,
@@ -56,6 +66,7 @@ export function TaskProvider({ children }) {
   );
   const [snoozeMap, setSnoozeMap] = useState(() => loadSnoozeMap());
   const [activeAccountabilityAlert, setActiveAccountabilityAlert] = useState(null);
+  const [dailyPlan, setDailyPlan] = useState(() => loadDailyPlan(toLocalDateKey()));
 
   useEffect(() => {
     saveTasks(tasks);
@@ -84,6 +95,10 @@ export function TaskProvider({ children }) {
   useEffect(() => {
     saveSnoozeMap(snoozeMap);
   }, [snoozeMap]);
+
+  useEffect(() => {
+    saveDailyPlan(dailyPlan);
+  }, [dailyPlan]);
 
   // Stop audio on unmount
   useEffect(() => () => stopAlarmAudio(), []);
@@ -319,6 +334,43 @@ export function TaskProvider({ children }) {
     setAccountabilitySettings((prev) => ({ ...prev, ...updates }));
   };
 
+  // Phase 5: Daily Plan actions
+  const addToDailyPlan = (taskId, estimatedMinutes = null) => {
+    setDailyPlan((prev) => addTaskToPlan(prev, taskId, estimatedMinutes));
+  };
+
+  const removeFromDailyPlan = (taskId) => {
+    setDailyPlan((prev) => removeTaskFromPlan(prev, taskId));
+  };
+
+  const updatePlannedDuration = (taskId, minutes) => {
+    setDailyPlan((prev) => updatePlanItemDuration(prev, taskId, minutes));
+  };
+
+  const reorderDailyPlan = (fromIndex, toIndex) => {
+    setDailyPlan((prev) => reorderPlanItems(prev, fromIndex, toIndex));
+  };
+
+  const applySmartPlanOrder = () => {
+    setDailyPlan((prev) => {
+      const ordered = getSmartOrderedPlanItems(prev, tasks, toLocalDateKey());
+      return {
+        ...prev,
+        items: ordered.map((entry) => entry.item),
+      };
+    });
+  };
+
+  const setDailyCapacityMinutes = (minutes) => {
+    const clean = Math.max(0, Math.round(Number(minutes) || 0));
+    setDailyPlan((prev) => ({ ...prev, availableMinutes: clean }));
+  };
+
+  const dailyPlanMetrics = useMemo(
+    () => computeDailyPlanMetrics(dailyPlan, tasks),
+    [dailyPlan, tasks]
+  );
+
   const recentMissedCount = useMemo(
     () => getRecentMissedEvents(missedEvents, toLocalDateKey(), 7).length,
     [missedEvents]
@@ -377,6 +429,14 @@ export function TaskProvider({ children }) {
       activeAccountabilityAlert,
       stopAccountabilityAlarm,
       snoozeAccountabilityAlarm,
+      dailyPlan,
+      dailyPlanMetrics,
+      addToDailyPlan,
+      removeFromDailyPlan,
+      updatePlannedDuration,
+      reorderDailyPlan,
+      applySmartPlanOrder,
+      setDailyCapacityMinutes,
       addTask,
       editTask,
       removeTask,
@@ -392,6 +452,8 @@ export function TaskProvider({ children }) {
       recentMissedCount,
       accountabilitySettings,
       activeAccountabilityAlert,
+      dailyPlan,
+      dailyPlanMetrics,
     ]
   );
 

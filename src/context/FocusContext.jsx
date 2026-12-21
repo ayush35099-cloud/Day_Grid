@@ -152,6 +152,17 @@ export function FocusProvider({ children }) {
     setIsMuted((prev) => !prev);
   };
 
+  const startFocusWithTask = (taskId) => {
+    setSelectedTaskId(taskId || '');
+    const preset = FOCUS_PRESETS.focus;
+    activeRunIdRef.current = makeRunId();
+    setMode('focus');
+    setRemainingSeconds(preset.seconds);
+    targetEndMsRef.current = Date.now() + preset.seconds * 1000;
+    setCompletionNotice(null);
+    setIsRunning(true);
+  };
+
   const dismissCompletionNotice = () => {
     setCompletionNotice(null);
   };
@@ -193,6 +204,7 @@ export function FocusProvider({ children }) {
       pauseTimer,
       resetTimer,
       toggleMute,
+      startFocusWithTask,
     }),
     [
       mode,

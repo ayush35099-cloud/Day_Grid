@@ -4,6 +4,8 @@ import {
   CheckSquare,
   BarChart3,
   CalendarDays,
+  CalendarCheck,
+  FileBarChart2,
   Settings,
   Timer,
   PanelLeftClose,
@@ -15,7 +17,9 @@ import { userProfile } from '../data/mockData';
 const navItems = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
+  { to: '/daily-plan', label: 'Daily Plan', icon: CalendarCheck },
   { to: '/focus', label: 'Focus Mode', icon: Timer },
+  { to: '/reports', label: 'Weekly Reports', icon: FileBarChart2 },
   { to: '/productivity', label: 'Productivity', icon: BarChart3 },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/settings', label: 'Settings', icon: Settings },
