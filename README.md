@@ -60,6 +60,7 @@
 - [x] In-app reminder scheduler and `ReminderToast` notifications
 - [x] Automatic cancellation of scheduled reminders when tasks are completed or deleted
 - [x] Chrome `chrome.alarms` + `chrome.notifications` background service worker handlers
+- [x] **Smart Accountability Alarm**: rolling 7-day missed-task detection, 3-tier escalation (gentle reminder → warning chime → repeating Web Audio ringtone), persistent snooze, and Settings controls
 
 ### Cloud Synchronization & Authentication
 - [ ] Supabase PostgreSQL database schema & Row Level Security *(Phase 5)*
@@ -104,6 +105,7 @@ daygrid/
 ├── src/
 │   ├── assets/                 # Static assets
 │   ├── components/
+│   │   ├── AccountabilityAlarmPanel.jsx
 │   │   ├── ConfirmDeleteModal.jsx
 │   │   ├── ContributionGraph.jsx
 │   │   ├── DayDetailModal.jsx
@@ -125,9 +127,11 @@ daygrid/
 │   │   ├── Settings.jsx
 │   │   └── Tasks.jsx
 │   ├── services/
+│   │   ├── accountabilityService.js # Missed-task detection, 7-day escalation & snooze
 │   │   ├── productivityService.js # Append-only completion event log (localStorage)
 │   │   └── taskService.js      # Isolated storage & CRUD layer (swappable for Supabase)
 │   ├── utils/
+│   │   ├── audioAlarm.js       # Local Web Audio API ringtone & warning chime
 │   │   ├── dateUtils.js        # Local YYYY-MM-DD, leap-year & midnight-safe helpers
 │   │   ├── productivityUtils.js # Configurable intensity thresholds, 365-day grid & summaries
 │   │   ├── streakUtils.js      # Current & longest streak calculation
@@ -276,6 +280,7 @@ npm run package:extension
 | Task Engine Unit Checks | `taskService.js` & `taskUtils.js` (CRUD, corrupted storage, `P0`–`P3` sorting, completion/reopen history) | Passed (`ALL_TASK_ENGINE_CHECKS_PASSED`) |
 | Reminder & Manifest Checks | MV3 manifest permissions & reminder lifecycle (`scheduled` → `cancelled` → `scheduled` → `sent`) | Passed (`ALL_REMINDER_AND_EXTENSION_CHECKS_PASSED`) |
 | Phase 3 Heatmap & Streak Suite | 15-case suite (`dateUtils`, `streakUtils`, `productivityUtils`, `productivityService`) | Passed (`ALL_PHASE_3_TESTS_PASSED`) |
+| Smart Accountability Alarm Suite | 13-case suite (missed detection, 7-day escalation, snooze persistence, audio settings, reminders) | Passed (`ALL_PHASE_4_ACCOUNTABILITY_TESTS_PASSED`) |
 
 ---
 
@@ -286,6 +291,9 @@ npm run package:extension
 ---
 
 ## Changelog
+
+### Phase 4 (Smart Accountability Alarm) (2026-12-22)
+- **Features Added:** Persistent missed-task detection (`accountabilityService.js`), 7-day rolling escalation (Level 1 gentle reminder, Level 2 warning chime, Level 3 repeating Web Audio ringtone via `audioAlarm.js`), `AccountabilityAlarmPanel` with Stop/Snooze/Complete/View actions, `Settings` controls (alerts toggle, sound toggle, ringtone preview, volume slider, snooze duration, notification permission), and MV3 background accountability notifications in `extension/background.js`.
 
 ### Phase 3 – Dynamic Productivity Heatmap (2026-12-21)
 - **Features Added:** Real append-only completion history (`productivityService.js`), configurable 5-level intensity thresholds (`productivityUtils.js`), timezone-aware streak calculations (`streakUtils.js`, `dateUtils.js`), interactive `DayDetailModal`, dynamic 365-day & year-selectable `ContributionGraph` (with 12-month calendar view and 4-stat summary grid on `Productivity`), and live `Calendar` view.

@@ -14,6 +14,23 @@ import {
   recordCompletionEvent,
   saveCompletionEvents,
 } from '../services/productivityService';
+import {
+  detectNewlyMissedTasks,
+  getRecentMissedEvents,
+  isTaskSnoozed,
+  loadAccountabilitySettings,
+  loadMissedEvents,
+  loadSnoozeMap,
+  markMissedEventDismissed,
+  saveAccountabilitySettings,
+  saveMissedEvents,
+  saveSnoozeMap,
+} from '../services/accountabilityService';
+import {
+  playWarningChime,
+  startAlarmRingtone,
+  stopAlarmAudio,
+} from '../utils/audioAlarm';
 import { toLocalDateKey } from '../utils/dateUtils';
 import {
   build365DayGrid,
@@ -32,6 +49,14 @@ export function TaskProvider({ children }) {
   );
   const [activeReminder, setActiveReminder] = useState(null);
 
+  // Phase 4: Smart Accountability Alarm state
+  const [missedEvents, setMissedEvents] = useState(() => loadMissedEvents());
+  const [accountabilitySettings, setAccountabilitySettings] = useState(() =>
+    loadAccountabilitySettings()
+  );
+  const [snoozeMap, setSnoozeMap] = useState(() => loadSnoozeMap());
+  const [activeAccountabilityAlert, setActiveAccountabilityAlert] = useState(null);
+
   useEffect(() => {
     saveTasks(tasks);
   }, [tasks]);
@@ -40,7 +65,28 @@ export function TaskProvider({ children }) {
     saveCompletionEvents(completionEvents);
   }, [completionEvents]);
 
-  // In-app reminder scheduler (guards against completed/deleted tasks)
+  useEffect(() => {
+    saveMissedEvents(missedEvents);
+  }, [missedEvents]);
+
+  useEffect(() => {
+    saveAccountabilitySettings(accountabilitySettings);
+    if (!accountabilitySettings.enabled || !accountabilitySettings.soundEnabled) {
+      stopAlarmAudio();
+    }
+    if (!accountabilitySettings.enabled) {
+      setActiveAccountabilityAlert(null);
+    }
+  }, [accountabilitySettings]);
+
+  useEffect(() => {
+    saveSnoozeMap(snoozeMap);
+  }, [snoozeMap]);
+
+  // Stop audio on unmount
+  useEffect(() => () => stopAlarmAudio(), []);
+
+  // In-app scheduled reminder checker (Phase 2)
   useEffect(() => {
     const checkDueReminders = () => {
       const nowMs = Date.now();
@@ -81,6 +127,112 @@ export function TaskProvider({ children }) {
     return () => clearInterval(intervalId);
   }, [tasks]);
 
+  // Phase 4: Missed-task detection & escalation scheduler
+  useEffect(() => {
+    const evaluateAccountability = () => {
+      const todayKey = toLocalDateKey();
+      const { missedEvents: nextMissed, newlyDetected } = detectNewlyMissedTasks(
+        tasks,
+        missedEvents,
+        todayKey
+      );
+
+      if (newlyDetected.length > 0) {
+        setMissedEvents(nextMissed);
+
+        if (accountabilitySettings.enabled) {
+          const highestEvent = newlyDetected.reduce((best, curr) =>
+            curr.escalationLevel >= best.escalationLevel ? curr : best
+          );
+
+          if (!isTaskSnoozed(highestEvent.taskId, snoozeMap)) {
+            const recentCount = getRecentMissedEvents(nextMissed, todayKey, 7).length;
+            setActiveAccountabilityAlert({
+              ...highestEvent,
+              recentCount,
+              audioBlocked: false,
+            });
+
+            if (accountabilitySettings.soundEnabled) {
+              if (highestEvent.escalationLevel === 2) {
+                playWarningChime(accountabilitySettings.volume);
+              } else if (highestEvent.escalationLevel >= 3) {
+                const played = startAlarmRingtone(accountabilitySettings.volume);
+                if (!played) {
+                  setActiveAccountabilityAlert((prev) =>
+                    prev ? { ...prev, audioBlocked: true } : prev
+                  );
+                }
+              }
+            }
+
+            if (
+              highestEvent.escalationLevel === 1 &&
+              typeof window !== 'undefined' &&
+              'Notification' in window &&
+              Notification.permission === 'granted'
+            ) {
+              try {
+                new Notification('DayGrid · Missed Task Reminder', {
+                  body: highestEvent.taskTitle,
+                });
+              } catch {
+                // Ignore browser notification errors
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      // Check if a snoozed Level 3 alarm has expired for an incomplete task
+      if (!accountabilitySettings.enabled || activeAccountabilityAlert) return;
+
+      const nowMs = Date.now();
+      const incompleteIds = new Set(
+        tasks.filter((t) => !t.completed).map((t) => t.id)
+      );
+
+      const expiredSnoozeTaskId = Object.keys(snoozeMap).find((taskId) => {
+        if (!incompleteIds.has(taskId)) return false;
+        const untilMs = new Date(snoozeMap[taskId]).getTime();
+        return !Number.isNaN(untilMs) && untilMs <= nowMs;
+      });
+
+      if (expiredSnoozeTaskId) {
+        const evt = nextMissed.find(
+          (e) => e.taskId === expiredSnoozeTaskId && !e.dismissed
+        );
+        setSnoozeMap((prev) => {
+          const copy = { ...prev };
+          delete copy[expiredSnoozeTaskId];
+          return copy;
+        });
+
+        if (evt) {
+          const recentCount = getRecentMissedEvents(nextMissed, todayKey, 7).length;
+          setActiveAccountabilityAlert({
+            ...evt,
+            recentCount,
+            audioBlocked: false,
+          });
+          if (accountabilitySettings.soundEnabled && evt.escalationLevel >= 3) {
+            const played = startAlarmRingtone(accountabilitySettings.volume);
+            if (!played) {
+              setActiveAccountabilityAlert((prev) =>
+                prev ? { ...prev, audioBlocked: true } : prev
+              );
+            }
+          }
+        }
+      }
+    };
+
+    evaluateAccountability();
+    const intervalId = setInterval(evaluateAccountability, 15000);
+    return () => clearInterval(intervalId);
+  }, [tasks, missedEvents, accountabilitySettings, snoozeMap, activeAccountabilityAlert]);
+
   const addTask = (input) => {
     setTasks((prev) => createTaskRecord(prev, input));
   };
@@ -89,9 +241,24 @@ export function TaskProvider({ children }) {
     setTasks((prev) => updateTaskRecord(prev, id, updates));
   };
 
+  const clearTaskAlarmState = (id) => {
+    if (activeAccountabilityAlert?.taskId === id) {
+      stopAlarmAudio();
+      setActiveAccountabilityAlert(null);
+    }
+    setSnoozeMap((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setMissedEvents((prev) => markMissedEventDismissed(prev, id));
+  };
+
   const removeTask = (id) => {
     setTasks((prev) => deleteTaskRecord(prev, id));
     setActiveReminder((prev) => (prev?.id === id ? null : prev));
+    clearTaskAlarmState(id);
   };
 
   const toggleTask = (id) => {
@@ -112,6 +279,7 @@ export function TaskProvider({ children }) {
           timestamp: updatedTarget.completedAt,
         })
       );
+      clearTaskAlarmState(id);
     }
 
     setActiveReminder((prev) => (prev?.id === id ? null : prev));
@@ -120,6 +288,38 @@ export function TaskProvider({ children }) {
   const dismissReminder = () => {
     setActiveReminder(null);
   };
+
+  const stopAccountabilityAlarm = () => {
+    stopAlarmAudio();
+    if (activeAccountabilityAlert?.taskId) {
+      setMissedEvents((prev) =>
+        markMissedEventDismissed(prev, activeAccountabilityAlert.taskId)
+      );
+    }
+    setActiveAccountabilityAlert(null);
+  };
+
+  const snoozeAccountabilityAlarm = () => {
+    stopAlarmAudio();
+    if (activeAccountabilityAlert?.taskId) {
+      const snoozeMs = (accountabilitySettings.snoozeMinutes || 10) * 60 * 1000;
+      const untilIso = new Date(Date.now() + snoozeMs).toISOString();
+      setSnoozeMap((prev) => ({
+        ...prev,
+        [activeAccountabilityAlert.taskId]: untilIso,
+      }));
+    }
+    setActiveAccountabilityAlert(null);
+  };
+
+  const updateAccountabilitySettings = (updates) => {
+    setAccountabilitySettings((prev) => ({ ...prev, ...updates }));
+  };
+
+  const recentMissedCount = useMemo(
+    () => getRecentMissedEvents(missedEvents, toLocalDateKey(), 7).length,
+    [missedEvents]
+  );
 
   const stats = useMemo(() => {
     const total = tasks.length;
@@ -167,12 +367,29 @@ export function TaskProvider({ children }) {
       productivity,
       activeReminder,
       dismissReminder,
+      missedEvents,
+      recentMissedCount,
+      accountabilitySettings,
+      updateAccountabilitySettings,
+      activeAccountabilityAlert,
+      stopAccountabilityAlarm,
+      snoozeAccountabilityAlarm,
       addTask,
       editTask,
       removeTask,
       toggleTask,
     }),
-    [tasks, stats, completionEvents, productivity, activeReminder]
+    [
+      tasks,
+      stats,
+      completionEvents,
+      productivity,
+      activeReminder,
+      missedEvents,
+      recentMissedCount,
+      accountabilitySettings,
+      activeAccountabilityAlert,
+    ]
   );
 
   return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;

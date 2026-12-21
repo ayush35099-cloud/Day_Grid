@@ -30,7 +30,7 @@ const VIEWS = [
 ];
 
 export default function Tasks({ searchQuery = '' }) {
-  const { tasks, addTask, editTask, removeTask, toggleTask } = useTasks();
+  const { tasks, recentMissedCount, addTask, editTask, removeTask, toggleTask } = useTasks();
 
   const [activeView, setActiveView] = useState('all');
   const [localSearch, setLocalSearch] = useState('');
@@ -154,6 +154,11 @@ export default function Tasks({ searchQuery = '' }) {
           </h2>
           <p className="mt-1 text-sm text-[#8B949E]">
             Incomplete tasks are automatically ordered by priority (P0–P3) and nearest due date.
+            {recentMissedCount > 0 && (
+              <span className="ml-2 inline-flex items-center rounded-md border border-[#F85149]/35 bg-[#F85149]/10 px-2 py-0.5 font-mono text-[11px] text-[#FF7B72]">
+                {recentMissedCount} missed (7d)
+              </span>
+            )}
           </p>
         </div>
 

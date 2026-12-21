@@ -38,5 +38,5 @@ npm run package:extension
 
 ## Security & Sync Roadmap
 - Zero API secrets or service-role keys are bundled in `dist-extension/`.
-- **Phase 4**: Expand popup UI with full task creation & reminder controls.
-- **Phase 5**: Connect website and extension data synchronization securely via **Supabase** (using public anon key + Row Level Security).
+- **Accountability Audio Note**: Chrome Manifest V3 service workers cannot directly play Web Audio. The DayGrid web application plays the Smart Accountability Alarm ringtone while active, while the extension delivers background desktop notifications via `chrome.alarms` and `chrome.notifications`.
+- **Phase 5**: Connect website `localStorage` and extension `chrome.storage.local` synchronization securely via **Supabase** (using public anon key + Row Level Security).

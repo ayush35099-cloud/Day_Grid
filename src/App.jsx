@@ -4,6 +4,7 @@ import { TaskProvider } from './context/TaskContext';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import ReminderToast from './components/ReminderToast';
+import AccountabilityAlarmPanel from './components/AccountabilityAlarmPanel';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
 import Productivity from './pages/Productivity';
@@ -56,6 +57,7 @@ export default function App() {
         </div>
       </div>
       <ReminderToast />
+      <AccountabilityAlarmPanel />
     </TaskProvider>
   );
 }

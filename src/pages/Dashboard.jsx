@@ -7,7 +7,7 @@ import { useTasks } from '../context/TaskContext';
 import { getAvailableYears } from '../utils/productivityUtils';
 
 export default function Dashboard({ searchQuery }) {
-  const { stats, productivity } = useTasks();
+  const { stats, productivity, recentMissedCount } = useTasks();
   const { streaks, weekly, monthly, todayKey, eventsByDate, totalEventsCompleted } =
     productivity;
   const completedTodayCount = (eventsByDate[todayKey] || []).length;
@@ -44,7 +44,12 @@ export default function Dashboard({ searchQuery }) {
       id: 'pending',
       label: 'Pending Tasks',
       value: String(stats.pending),
-      meta: stats.pending === 0 ? 'All tasks cleared' : 'Sorted by priority',
+      meta:
+        recentMissedCount > 0
+          ? `${recentMissedCount} missed (7d) · Sorted by priority`
+          : stats.pending === 0
+            ? 'All tasks cleared'
+            : 'Sorted by priority',
       accent: false,
       icon: Clock,
     },

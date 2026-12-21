@@ -7,7 +7,9 @@
  */
 
 const ALARM_PREFIX = 'daygrid_reminder_';
+const ACCOUNTABILITY_ALARM = 'daygrid_accountability_check';
 const STORAGE_TASKS_KEY = 'daygrid_tasks_v1';
+const STORAGE_MISSED_KEY = 'daygrid_missed_events_v1';
 
 /**
  * Schedules a Chrome alarm for a task if it is incomplete and has a valid
@@ -70,6 +72,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   const result = await chrome.storage.local.get(STORAGE_TASKS_KEY);
   const tasks = Array.isArray(result[STORAGE_TASKS_KEY]) ? result[STORAGE_TASKS_KEY] : [];
   await syncTaskAlarms(tasks);
+  await chrome.alarms.create(ACCOUNTABILITY_ALARM, { periodInMinutes: 15 });
 });
 
 chrome.storage.onChanged.addListener(async (changes, areaName) => {
@@ -81,6 +84,31 @@ chrome.storage.onChanged.addListener(async (changes, areaName) => {
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === ACCOUNTABILITY_ALARM) {
+    const data = await chrome.storage.local.get([STORAGE_TASKS_KEY, STORAGE_MISSED_KEY]);
+    const tasks = Array.isArray(data[STORAGE_TASKS_KEY]) ? data[STORAGE_TASKS_KEY] : [];
+    const missed = Array.isArray(data[STORAGE_MISSED_KEY]) ? data[STORAGE_MISSED_KEY] : [];
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    const overdueIncomplete = tasks.filter(
+      (t) => !t.completed && t.dueDate && t.dueDate < todayKey
+    );
+    const alreadyMissed = new Set(missed.map((m) => m.taskId));
+    const newlyOverdue = overdueIncomplete.filter((t) => !alreadyMissed.has(t.id));
+
+    if (newlyOverdue.length > 0) {
+      await chrome.notifications.create(`daygrid_accountability_${Date.now()}`, {
+        type: 'basic',
+        iconUrl: 'icons/icon48.png',
+        title: `DayGrid Accountability (${overdueIncomplete.length} overdue)`,
+        message: newlyOverdue[0].title,
+        priority: overdueIncomplete.length >= 3 ? 2 : 1,
+      });
+    }
+    return;
+  }
+
   if (!alarm.name.startsWith(ALARM_PREFIX)) return;
   const taskId = alarm.name.slice(ALARM_PREFIX.length);
 
