@@ -1,125 +1,110 @@
 /**
- * Local Web Audio API ringtone & warning chime generator.
- * Guarantees no overlapping sounds and handles browser autoplay restrictions gracefully.
+ * Local MP3 Accountability Audio Engine.
+ * Uses public/audio/Audio1.mp3, Audio2.mp3, Audio3.mp3 with Vite BASE_URL
+ * so assets resolve cleanly both locally and on GitHub Pages (/To_Do_List/).
  */
 
-let audioCtx = null;
-let ringtoneIntervalId = null;
-let previewTimeoutId = null;
-let activeNodes = [];
+let activeAudio = null;
 
-function getAudioContext() {
-  if (typeof window === 'undefined') return null;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  if (!audioCtx || audioCtx.state === 'closed') {
-    audioCtx = new Ctx();
-  }
-  return audioCtx;
+function getNormalizedBaseUrl(overrideBase) {
+  const raw =
+    overrideBase !== undefined
+      ? overrideBase
+      : typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+        ? import.meta.env.BASE_URL
+        : '/';
+  return raw.endsWith('/') ? raw : `${raw}/`;
 }
 
-function clearActiveNodes() {
-  activeNodes.forEach((node) => {
-    try {
-      node.stop();
-    } catch {
-      // Already stopped
-    }
-    try {
-      node.disconnect();
-    } catch {
-      // Already disconnected
-    }
-  });
-  activeNodes = [];
+export function getEscalationAudioUrl(level, baseUrl) {
+  const base = getNormalizedBaseUrl(baseUrl);
+  if (level <= 1) return `${base}audio/Audio1.mp3`;
+  if (level === 2) return `${base}audio/Audio2.mp3`;
+  return `${base}audio/Audio3.mp3`;
 }
 
 export function stopAlarmAudio() {
-  if (ringtoneIntervalId !== null) {
-    clearInterval(ringtoneIntervalId);
-    ringtoneIntervalId = null;
+  if (!activeAudio) return;
+  try {
+    activeAudio.pause();
+    activeAudio.currentTime = 0;
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
+    activeAudio.removeAttribute('src');
+    activeAudio.load();
+  } catch {
+    // Ignore cleanup errors
   }
-  if (previewTimeoutId !== null) {
-    clearTimeout(previewTimeoutId);
-    previewTimeoutId = null;
-  }
-  clearActiveNodes();
+  activeAudio = null;
 }
 
-function playToneSequence(frequencies, durationSec, gapSec, volume = 0.7, type = 'sine') {
-  const ctx = getAudioContext();
-  if (!ctx) return false;
+export function setActiveAudioVolume(volume) {
+  if (!activeAudio) return;
+  const safeVol = Math.max(0, Math.min(1, Number(volume) ?? 0.7));
+  activeAudio.volume = safeVol;
+}
+
+/**
+ * Plays the MP3 mapped to the escalation level:
+ * - Level 1: Audio1.mp3 (once)
+ * - Level 2: Audio2.mp3 (once)
+ * - Level 3+: Audio3.mp3 (repeats until stopped or snoozed)
+ * Returns Promise<boolean> indicating whether playback started.
+ */
+export async function playEscalationSound(
+  level,
+  volume = 0.7,
+  { loopOverride = null, onEnded = null } = {}
+) {
+  stopAlarmAudio();
+
+  if (typeof Audio === 'undefined') return false;
+
+  const url = getEscalationAudioUrl(level);
+  const safeVol = Math.max(0, Math.min(1, Number(volume) ?? 0.7));
+  const shouldLoop = loopOverride !== null ? loopOverride : level >= 3;
 
   try {
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    if (ctx.state === 'suspended') {
-      return false;
-    }
+    const audio = new Audio(url);
+    audio.volume = safeVol;
+    audio.loop = shouldLoop;
 
-    const safeVol = Math.max(0, Math.min(1, Number(volume) || 0.7)) * 0.25;
-    let offset = ctx.currentTime;
+    audio.onended = () => {
+      if (!shouldLoop) {
+        stopAlarmAudio();
+        onEnded?.();
+      }
+    };
 
-    frequencies.forEach((freq) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, offset);
+    audio.onerror = () => {
+      stopAlarmAudio();
+      onEnded?.();
+    };
 
-      gain.gain.setValueAtTime(0.0001, offset);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, safeVol), offset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, offset + durationSec);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(offset);
-      osc.stop(offset + durationSec + 0.01);
-      activeNodes.push(osc);
-
-      offset += durationSec + gapSec;
-    });
-
+    activeAudio = audio;
+    await audio.play();
     return true;
   } catch {
+    stopAlarmAudio();
     return false;
   }
 }
 
-/**
- * Level 2: Short, clean two-tone warning chime.
- */
+export function playGentleSound(volume = 0.7) {
+  return playEscalationSound(1, volume);
+}
+
 export function playWarningChime(volume = 0.7) {
-  stopAlarmAudio();
-  return playToneSequence([587.33, 783.99], 0.16, 0.06, volume, 'triangle');
+  return playEscalationSound(2, volume);
 }
 
-/**
- * Level 3: Repeating Smart Accountability Alarm ringtone.
- */
 export function startAlarmRingtone(volume = 0.7) {
-  stopAlarmAudio();
-  const playPattern = () =>
-    playToneSequence([880, 987.77, 1174.66], 0.14, 0.05, volume, 'triangle');
-
-  const started = playPattern();
-  ringtoneIntervalId = setInterval(playPattern, 1600);
-  return started;
+  return playEscalationSound(3, volume);
 }
 
-/**
- * Settings preview: plays a ~2s sample and stops automatically.
- */
-export function previewRingtone(volume = 0.7, onEnded) {
-  stopAlarmAudio();
-  const playPattern = () =>
-    playToneSequence([880, 987.77, 1174.66], 0.14, 0.05, volume, 'triangle');
-
-  playPattern();
-  ringtoneIntervalId = setInterval(playPattern, 1100);
-  previewTimeoutId = setTimeout(() => {
-    stopAlarmAudio();
-    onEnded?.();
-  }, 2200);
+export function previewEscalationSound(level, volume = 0.7, onEnded) {
+  return playEscalationSound(level, volume, {
+    loopOverride: false,
+    onEnded,
+  });
 }

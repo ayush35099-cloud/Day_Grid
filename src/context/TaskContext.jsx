@@ -27,8 +27,8 @@ import {
   saveSnoozeMap,
 } from '../services/accountabilityService';
 import {
-  playWarningChime,
-  startAlarmRingtone,
+  playEscalationSound,
+  setActiveAudioVolume,
   stopAlarmAudio,
 } from '../utils/audioAlarm';
 import { toLocalDateKey } from '../utils/dateUtils';
@@ -73,6 +73,8 @@ export function TaskProvider({ children }) {
     saveAccountabilitySettings(accountabilitySettings);
     if (!accountabilitySettings.enabled || !accountabilitySettings.soundEnabled) {
       stopAlarmAudio();
+    } else {
+      setActiveAudioVolume(accountabilitySettings.volume);
     }
     if (!accountabilitySettings.enabled) {
       setActiveAccountabilityAlert(null);
@@ -154,16 +156,16 @@ export function TaskProvider({ children }) {
             });
 
             if (accountabilitySettings.soundEnabled) {
-              if (highestEvent.escalationLevel === 2) {
-                playWarningChime(accountabilitySettings.volume);
-              } else if (highestEvent.escalationLevel >= 3) {
-                const played = startAlarmRingtone(accountabilitySettings.volume);
-                if (!played) {
+              playEscalationSound(
+                highestEvent.escalationLevel,
+                accountabilitySettings.volume
+              ).then((played) => {
+                if (!played && highestEvent.escalationLevel >= 3) {
                   setActiveAccountabilityAlert((prev) =>
                     prev ? { ...prev, audioBlocked: true } : prev
                   );
                 }
-              }
+              });
             }
 
             if (
@@ -217,12 +219,13 @@ export function TaskProvider({ children }) {
             audioBlocked: false,
           });
           if (accountabilitySettings.soundEnabled && evt.escalationLevel >= 3) {
-            const played = startAlarmRingtone(accountabilitySettings.volume);
-            if (!played) {
-              setActiveAccountabilityAlert((prev) =>
-                prev ? { ...prev, audioBlocked: true } : prev
-              );
-            }
+            playEscalationSound(3, accountabilitySettings.volume).then((played) => {
+              if (!played) {
+                setActiveAccountabilityAlert((prev) =>
+                  prev ? { ...prev, audioBlocked: true } : prev
+                );
+              }
+            });
           }
         }
       }

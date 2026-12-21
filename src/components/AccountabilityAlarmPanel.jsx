@@ -9,7 +9,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
-import { startAlarmRingtone } from '../utils/audioAlarm';
+import { playEscalationSound } from '../utils/audioAlarm';
 import { formatDueDateLabel } from '../utils/taskUtils';
 
 export default function AccountabilityAlarmPanel() {
@@ -91,7 +91,9 @@ export default function AccountabilityAlarmPanel() {
           {audioBlocked && accountabilitySettings.soundEnabled && (
             <button
               type="button"
-              onClick={() => startAlarmRingtone(accountabilitySettings.volume)}
+              onClick={() =>
+                playEscalationSound(escalationLevel, accountabilitySettings.volume)
+              }
               className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[#30363D] bg-[#0D1117] px-2.5 py-1 text-[11px] font-medium text-[#F0F6FC] hover:border-[#39D353] cursor-pointer"
             >
               <Volume2 className="h-3 w-3 text-[#39D353]" />

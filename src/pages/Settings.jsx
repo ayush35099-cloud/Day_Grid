@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, Play, Square, Volume2 } from 'lucide-react';
 import { userProfile } from '../data/mockData';
 import { useTasks } from '../context/TaskContext';
-import { previewRingtone, stopAlarmAudio } from '../utils/audioAlarm';
+import { previewEscalationSound, stopAlarmAudio } from '../utils/audioAlarm';
 
 export default function Settings() {
   const {
@@ -11,7 +11,7 @@ export default function Settings() {
     recentMissedCount,
   } = useTasks();
 
-  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [previewLevel, setPreviewLevel] = useState(null);
   const [notifPermission, setNotifPermission] = useState(() =>
     typeof window !== 'undefined' && 'Notification' in window
       ? Notification.permission
@@ -20,14 +20,16 @@ export default function Settings() {
 
   useEffect(() => () => stopAlarmAudio(), []);
 
-  const handleTogglePreview = () => {
-    if (isPreviewing) {
+  const handleTogglePreview = (level) => {
+    if (previewLevel === level) {
       stopAlarmAudio();
-      setIsPreviewing(false);
+      setPreviewLevel(null);
       return;
     }
-    setIsPreviewing(true);
-    previewRingtone(accountabilitySettings.volume, () => setIsPreviewing(false));
+    setPreviewLevel(level);
+    previewEscalationSound(level, accountabilitySettings.volume, () =>
+      setPreviewLevel(null)
+    );
   };
 
   const handleRequestNotification = async () => {
@@ -118,7 +120,7 @@ export default function Settings() {
             </p>
           </div>
           <span className="rounded-md border border-[#30363D] bg-[#0D1117] px-2.5 py-1 font-mono text-[11px] text-[#39D353]">
-            Local Web Audio
+            Local MP3 Audio
           </span>
         </div>
 
@@ -186,9 +188,9 @@ export default function Settings() {
           </button>
         </div>
 
-        {/* Volume & Ringtone Preview */}
-        <div className="flex flex-col gap-3 border-t border-[#30363D]/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex-1">
+        {/* Volume & Ringtone Previews */}
+        <div className="space-y-3 border-t border-[#30363D]/60 pt-4">
+          <div>
             <div className="flex items-center justify-between">
               <label
                 htmlFor="alarm-volume"
@@ -215,23 +217,39 @@ export default function Settings() {
             />
           </div>
 
-          <button
-            type="button"
-            onClick={handleTogglePreview}
-            className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-[#30363D] bg-[#0D1117] px-3.5 py-2 text-xs font-medium text-[#F0F6FC] hover:border-[#39D353] sm:self-end cursor-pointer"
-          >
-            {isPreviewing ? (
-              <>
-                <Square className="h-3.5 w-3.5 text-[#FF7B72]" />
-                Stop Preview
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5 text-[#39D353]" />
-                Preview Ringtone
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {[
+              { level: 1, label: 'Preview First Miss Sound' },
+              { level: 2, label: 'Preview Second Miss Sound' },
+              { level: 3, label: 'Preview Third Miss Alarm' },
+            ].map((item) => {
+              const active = previewLevel === item.level;
+              return (
+                <button
+                  key={item.level}
+                  type="button"
+                  onClick={() => handleTogglePreview(item.level)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#F85149]/50 bg-[#F85149]/10 text-[#FF7B72]'
+                      : 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC] hover:border-[#39D353]'
+                  }`}
+                >
+                  {active ? (
+                    <>
+                      <Square className="h-3.5 w-3.5 text-[#FF7B72]" />
+                      Stop Preview
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5 text-[#39D353]" />
+                      {item.label}
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Snooze Duration */}
