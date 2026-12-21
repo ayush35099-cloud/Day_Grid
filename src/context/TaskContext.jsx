@@ -8,17 +8,37 @@ import {
   toggleTaskCompletionRecord,
   updateTaskRecord,
 } from '../services/taskService';
+import {
+  groupEventsByDate,
+  loadCompletionEvents,
+  recordCompletionEvent,
+  saveCompletionEvents,
+} from '../services/productivityService';
+import { toLocalDateKey } from '../utils/dateUtils';
+import {
+  build365DayGrid,
+  computeMonthlySummary,
+  computeWeeklySummary,
+} from '../utils/productivityUtils';
+import { calculateStreaks } from '../utils/streakUtils';
 import { getTodayDateString, isTodayTask } from '../utils/taskUtils';
 
 const TaskContext = createContext(null);
 
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState(() => loadTasks());
+  const [completionEvents, setCompletionEvents] = useState(() =>
+    loadCompletionEvents(loadTasks())
+  );
   const [activeReminder, setActiveReminder] = useState(null);
 
   useEffect(() => {
     saveTasks(tasks);
   }, [tasks]);
+
+  useEffect(() => {
+    saveCompletionEvents(completionEvents);
+  }, [completionEvents]);
 
   // In-app reminder scheduler (guards against completed/deleted tasks)
   useEffect(() => {
@@ -75,7 +95,25 @@ export function TaskProvider({ children }) {
   };
 
   const toggleTask = (id) => {
-    setTasks((prev) => toggleTaskCompletionRecord(prev, id));
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+
+    const updatedTasks = toggleTaskCompletionRecord(tasks, id);
+    setTasks(updatedTasks);
+
+    const updatedTarget = updatedTasks.find((t) => t.id === id);
+    if (updatedTarget?.completed && updatedTarget.completedAt) {
+      setCompletionEvents((prev) =>
+        recordCompletionEvent(prev, {
+          taskId: updatedTarget.id,
+          taskTitle: updatedTarget.title,
+          priority: updatedTarget.priority,
+          category: updatedTarget.category,
+          timestamp: updatedTarget.completedAt,
+        })
+      );
+    }
+
     setActiveReminder((prev) => (prev?.id === id ? null : prev));
   };
 
@@ -102,10 +140,31 @@ export function TaskProvider({ children }) {
     };
   }, [tasks]);
 
+  const productivity = useMemo(() => {
+    const todayKey = toLocalDateKey();
+    const eventsByDate = groupEventsByDate(completionEvents);
+    const grid = build365DayGrid(eventsByDate, todayKey);
+    const streaks = calculateStreaks(Object.keys(eventsByDate), todayKey);
+    const weekly = computeWeeklySummary(eventsByDate, todayKey);
+    const monthly = computeMonthlySummary(eventsByDate, todayKey);
+
+    return {
+      todayKey,
+      eventsByDate,
+      grid,
+      streaks,
+      weekly,
+      monthly,
+      totalEventsCompleted: completionEvents.length,
+    };
+  }, [completionEvents]);
+
   const value = useMemo(
     () => ({
       tasks,
       stats,
+      completionEvents,
+      productivity,
       activeReminder,
       dismissReminder,
       addTask,
@@ -113,7 +172,7 @@ export function TaskProvider({ children }) {
       removeTask,
       toggleTask,
     }),
-    [tasks, stats, activeReminder]
+    [tasks, stats, completionEvents, productivity, activeReminder]
   );
 
   return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;

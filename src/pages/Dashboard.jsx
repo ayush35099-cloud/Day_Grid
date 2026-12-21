@@ -5,7 +5,9 @@ import TaskPreview from '../components/TaskPreview';
 import { useTasks } from '../context/TaskContext';
 
 export default function Dashboard({ searchQuery }) {
-  const { stats } = useTasks();
+  const { stats, productivity } = useTasks();
+  const { streaks, weekly, todayKey, eventsByDate } = productivity;
+  const completedTodayCount = (eventsByDate[todayKey] || []).length;
 
   const cards = [
     {
@@ -19,8 +21,8 @@ export default function Dashboard({ searchQuery }) {
     {
       id: 'completed',
       label: 'Completed Tasks',
-      value: String(stats.completed),
-      meta: `${stats.completionRate}% completion rate`,
+      value: String(productivity.totalEventsCompleted),
+      meta: `${completedTodayCount} today · ${weekly.completedThisWeek} this week`,
       accent: true,
       icon: CheckCircle2,
     },
@@ -35,8 +37,10 @@ export default function Dashboard({ searchQuery }) {
     {
       id: 'streak',
       label: 'Current Streak',
-      value: '14 days',
-      meta: 'Personal best: 21 days',
+      value: `${streaks.currentStreak} ${streaks.currentStreak === 1 ? 'day' : 'days'}`,
+      meta: `Longest streak: ${streaks.longestStreak} ${
+        streaks.longestStreak === 1 ? 'day' : 'days'
+      }`,
       accent: true,
       icon: Flame,
     },
@@ -68,7 +72,7 @@ export default function Dashboard({ searchQuery }) {
         ))}
       </div>
 
-      {/* GitHub-inspired contribution graph */}
+      {/* Dynamic 365-day contribution graph */}
       <ContributionGraph />
 
       {/* Today's tasks preview */}

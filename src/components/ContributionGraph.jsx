@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { contributionData } from '../data/mockData';
+import { useTasks } from '../context/TaskContext';
+import DayDetailModal from './DayDetailModal';
 
 const LEVEL_COLORS = [
-  'bg-[#1D242E] border-[#30363D]/60', // Level 0: Zero completed work
-  'bg-[#0E4429] border-[#0E4429]',    // Level 1
-  'bg-[#006D32] border-[#006D32]',    // Level 2
-  'bg-[#26A641] border-[#26A641]',    // Level 3: Secondary green
-  'bg-[#39D353] border-[#39D353]',    // Level 4: Primary green
+  'bg-[#1D242E] border-[#30363D]/60', // Level 0: 0 tasks (no green)
+  'bg-[#0E4429] border-[#0E4429]',    // Level 1: 1 task
+  'bg-[#006D32] border-[#006D32]',    // Level 2: 2-3 tasks
+  'bg-[#26A641] border-[#26A641]',    // Level 3: 4-5 tasks
+  'bg-[#39D353] border-[#39D353]',    // Level 4: 6+ tasks
 ];
 
 const WEEKDAY_LABELS = [
@@ -16,8 +17,11 @@ const WEEKDAY_LABELS = [
 ];
 
 export default function ContributionGraph() {
+  const { productivity } = useTasks();
   const [tooltip, setTooltip] = useState(null);
-  const { weeks, monthLabels, totalCompleted, activeDays } = contributionData;
+  const [selectedDay, setSelectedDay] = useState(null);
+
+  const { weeks, monthLabels, totalCompleted, activeDays } = productivity.grid;
 
   const handleCellEnter = (event, day) => {
     if (day.isPadding) return;
@@ -45,7 +49,8 @@ export default function ContributionGraph() {
             Productivity Activity
           </h2>
           <p className="text-xs text-[#8B949E]">
-            {totalCompleted.toLocaleString()} tasks completed across {activeDays} active days in the last year
+            {totalCompleted.toLocaleString()} {totalCompleted === 1 ? 'task' : 'tasks'} completed across{' '}
+            {activeDays} active {activeDays === 1 ? 'day' : 'days'} in the last 365 days
           </p>
         </div>
 
@@ -103,12 +108,13 @@ export default function ContributionGraph() {
                       <button
                         key={day.date}
                         type="button"
+                        onClick={() => setSelectedDay(day)}
                         onMouseEnter={(e) => handleCellEnter(e, day)}
                         onMouseLeave={handleCellLeave}
                         onFocus={(e) => handleCellEnter(e, day)}
                         onBlur={handleCellLeave}
-                        aria-label={`${day.formattedDate}: ${day.completedTasks} tasks completed, productivity score ${day.score}`}
-                        className={`h-[12px] w-[12px] rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:ring-1 hover:ring-[#F0F6FC]/60 focus:outline-none focus:ring-1 focus:ring-[#39D353] ${
+                        aria-label={`${day.formattedDate}: ${day.completedTasks} tasks completed, ${day.intensityLabel}, score ${day.score}`}
+                        className={`h-[12px] w-[12px] cursor-pointer rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:ring-1 hover:ring-[#F0F6FC]/60 focus:outline-none focus:ring-1 focus:ring-[#39D353] ${
                           LEVEL_COLORS[day.level]
                         }`}
                       />
@@ -124,7 +130,7 @@ export default function ContributionGraph() {
       {/* Footer Legend */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#30363D]/60 pt-3">
         <span className="text-xs text-[#8B949E]">
-          Hover any square to inspect daily tasks and score
+          Click any square to inspect completed tasks for that day
         </span>
 
         <div className="flex items-center gap-1.5 text-xs text-[#8B949E]">
@@ -133,14 +139,14 @@ export default function ContributionGraph() {
             <span
               key={idx}
               className={`inline-block h-[11px] w-[11px] rounded-[2px] border ${colorClass}`}
-              title={`Intensity level ${idx}`}
+              title={`Level ${idx}`}
             />
           ))}
           <span>More</span>
         </div>
       </div>
 
-      {/* Floating Tooltip (fixed to avoid overflow-x clipping) */}
+      {/* Floating Tooltip */}
       {tooltip && (
         <div
           role="tooltip"
@@ -153,13 +159,15 @@ export default function ContributionGraph() {
           <p className="font-medium text-[#F0F6FC]">
             {tooltip.day.formattedDate}
           </p>
-          <div className="mt-1 flex items-center gap-3 text-[#8B949E]">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[#8B949E]">
             <span>
               <strong className="font-mono text-[#F0F6FC]">
                 {tooltip.day.completedTasks}
               </strong>{' '}
-              {tooltip.day.completedTasks === 1 ? 'task' : 'tasks'} completed
+              {tooltip.day.completedTasks === 1 ? 'task' : 'tasks'}
             </span>
+            <span className="text-[#30363D]">•</span>
+            <span>{tooltip.day.intensityLabel}</span>
             <span className="text-[#30363D]">•</span>
             <span>
               Score:{' '}
@@ -171,6 +179,12 @@ export default function ContributionGraph() {
           </div>
         </div>
       )}
+
+      {/* Interactive Day Detail Modal */}
+      <DayDetailModal
+        day={selectedDay}
+        onClose={() => setSelectedDay(null)}
+      />
     </section>
   );
 }

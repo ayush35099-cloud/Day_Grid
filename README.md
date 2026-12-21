@@ -5,7 +5,7 @@
 - **GitHub Repository:** https://github.com/ayush35099-cloud/To_Do_List
 - **Web Deployment:** Pending (Planned for Phase 6 via GitHub Pages)
 - **Chrome Extension Status:** MV3 Foundation & Unpacked Build Ready (Full Popup UI in Phase 4)
-- **Current Phase:** Phase 2 Completed — Ready for Phase 3
+- **Current Phase:** Phase 3 Completed — Ready for Phase 4
 
 ---
 
@@ -14,7 +14,7 @@
 **DayGrid** helps individuals, students, and developers turn daily execution into visible, measurable momentum.
 
 - **The Problem It Solves:** Standard to-do lists hide long-term consistency behind flat checklists. DayGrid pairs structured daily task execution with a visual activity calendar so users can see both *what needs to be done right now* and *how consistent they have been over the past 365 days*.
-- **Productivity Contribution Graph:** A 365-day calendar grid inspired by contribution heatmaps. Zero-work days appear dark (`#1D242E`), while completed work scales across four green intensity levels (`#0E4429` → `#006D32` → `#26A641` → `#39D353`), with hover tooltips showing date, completed tasks, and daily productivity score. *(Currently powered by mock data in Phase 1/2; live task-driven calculation arrives in Phase 3.)*
+- **Productivity Contribution Graph:** A 365-day calendar grid inspired by contribution heatmaps. Zero-work days appear dark (`#1D242E`), while completed work scales across four green intensity levels (`#0E4429` → `#006D32` → `#26A641` → `#39D353`) based on configurable thresholds (`0`, `1`, `2–3`, `4–5`, `6+` completed tasks), with hover tooltips and a clickable day-detail modal powered by real completion history.
 - **Priority-Based Task Management:** Tasks are automatically ranked from **P0 (Urgent)** to **P3 (Low)**, with nearest due-date tie-breaking so the highest-impact work always surfaces first.
 - **Chrome Notifications & Reminders:** Tasks support optional reminder dates and times. In the web app, an in-app scheduler surfaces reminders when due; in the companion Chrome Extension, a Manifest V3 background service worker uses `chrome.alarms` and `chrome.notifications` while guarding against completed or deleted tasks firing stale alerts.
 
@@ -38,9 +38,11 @@
 
 ### Productivity Tracking & Contribution Heatmap
 - [x] 365-day contribution heatmap UI with month labels, weekday labels, 5 intensity levels, `Less`–`More` legend, and hover tooltips
-- [x] Live Dashboard stats (`Total Tasks`, `Completed Tasks`, `Pending Tasks`)
-- [ ] Live heatmap updates driven by real completed tasks *(Phase 3)*
-- [ ] Dynamic streak calculation *(Phase 3)*
+- [x] Live Dashboard stats (`Total Tasks`, `Completed Tasks`, `Pending Tasks`, `Current Streak`)
+- [x] Live heatmap updates driven by real append-only task completion history (`daygrid_completion_history_v1`)
+- [x] Interactive `DayDetailModal` showing completed task names, completion times, and priorities
+- [x] Dynamic current & longest streak calculations (timezone-aware local calendar dates)
+- [x] Dynamic Weekly & Monthly productivity summaries
 
 ### Analytics
 - [x] Static weekly output preview on the `Productivity` page
@@ -104,6 +106,7 @@ daygrid/
 │   ├── components/
 │   │   ├── ConfirmDeleteModal.jsx
 │   │   ├── ContributionGraph.jsx
+│   │   ├── DayDetailModal.jsx
 │   │   ├── ReminderToast.jsx
 │   │   ├── Sidebar.jsx
 │   │   ├── StatCard.jsx
@@ -114,7 +117,7 @@ daygrid/
 │   ├── context/
 │   │   └── TaskContext.jsx     # Centralized task state, stats & reminder scheduler
 │   ├── data/
-│   │   └── mockData.js         # Mock 365-day contribution data & profile
+│   │   └── mockData.js         # User profile metadata
 │   ├── pages/
 │   │   ├── Calendar.jsx
 │   │   ├── Dashboard.jsx
@@ -122,8 +125,12 @@ daygrid/
 │   │   ├── Settings.jsx
 │   │   └── Tasks.jsx
 │   ├── services/
+│   │   ├── productivityService.js # Append-only completion event log (localStorage)
 │   │   └── taskService.js      # Isolated storage & CRUD layer (swappable for Supabase)
 │   ├── utils/
+│   │   ├── dateUtils.js        # Local YYYY-MM-DD, leap-year & midnight-safe helpers
+│   │   ├── productivityUtils.js # Configurable intensity thresholds, 365-day grid & summaries
+│   │   ├── streakUtils.js      # Current & longest streak calculation
 │   │   └── taskUtils.js        # Priority sorting, date & reminder helpers
 │   ├── App.jsx
 │   ├── index.css
@@ -148,7 +155,7 @@ daygrid/
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | Foundation & UI Design | **COMPLETED** | `30b608d` |
 | **Phase 2** | Task Management & Reminders | **COMPLETED** | `7cf4068`, `5f32c4d`, `4ac26a7` |
-| **Phase 3** | Productivity Heatmap | **PENDING** | — |
+| **Phase 3** | Productivity Heatmap | **COMPLETED** | Phase 3 commit |
 | **Phase 4** | Analytics & Chrome Extension UI | **PENDING** | — |
 | **Phase 5** | Backend & Extension Integration | **PENDING** | — |
 | **Phase 6** | Testing & Deployment | **PENDING** | — |
@@ -165,9 +172,10 @@ daygrid/
 - **Tests Performed:** Node ESM unit checks for CRUD, corrupted storage safety, `P0`–`P3` sorting, completion/reopen history, and reminder status transitions (`scheduled` → `cancelled` → `scheduled` → `sent`); `npm run build` and `npm run package:extension` verified.
 - **Commits:** `7cf4068`, `5f32c4d`, `4ac26a7`
 
-### Phase 3 – Productivity Heatmap (`PENDING`)
+### Phase 3 – Productivity Heatmap (`COMPLETED`)
 - **Objective:** Connect completed tasks to the 365-day contribution heatmap and calculate daily productivity scores and streaks dynamically.
-- **Planned:** Real-time heatmap aggregation from task completion history, dynamic current/longest streak tracking, and day-level drill-down.
+- **Implemented:** Append-only `productivityService.js` (`daygrid_completion_history_v1`) preserving historical completion events across task reopening and deletion, configurable 5-level `INTENSITY_THRESHOLDS` (`0`, `1`, `2–3`, `4–5`, `6+`), timezone-aware `dateUtils.js` & `streakUtils.js` (current streak ending today/yesterday + longest streak), interactive `DayDetailModal.jsx`, dynamic `ContributionGraph.jsx`, live `Dashboard.jsx` & `Calendar.jsx`, and dynamic Weekly/Monthly summaries in `Productivity.jsx`.
+- **Tests Performed:** 15-case Node ESM test suite (`ALL_PHASE_3_TESTS_PASSED`) covering zero/multiple completions, reopening & re-completing tasks, duplicate event prevention, deletion preservation, current/longest streaks, month/year/leap-year boundaries, midnight local dates, and `localStorage` reload persistence; `npm run build` and `npm run build:extension` verified.
 
 ### Phase 4 – Analytics & Chrome Extension UI (`PENDING`)
 - **Objective:** Build detailed productivity analytics and the full Chrome Extension popup interface.
@@ -258,11 +266,12 @@ npm run package:extension
 
 | Check | Scope | Result |
 | :--- | :--- | :--- |
-| Web App Production Build | `npm run build` (`vite build`) | Passed (0 errors, `dist/` generated in 4.55s) |
+| Web App Production Build | `npm run build` (`vite build`) | Passed (0 errors, `dist/` generated in 4.58s) |
 | Extension Build & ZIP Package | `npm run package:extension` | Passed (`dist-extension/` & `release/daygrid-extension-v0.1.0.zip` verified) |
 | Web Dev Server Route Check | HTTP `200` on `/` and `/tasks` | Passed (Phase 1) |
 | Task Engine Unit Checks | `taskService.js` & `taskUtils.js` (CRUD, corrupted storage, `P0`–`P3` sorting, completion/reopen history) | Passed (`ALL_TASK_ENGINE_CHECKS_PASSED`) |
 | Reminder & Manifest Checks | MV3 manifest permissions & reminder lifecycle (`scheduled` → `cancelled` → `scheduled` → `sent`) | Passed (`ALL_REMINDER_AND_EXTENSION_CHECKS_PASSED`) |
+| Phase 3 Heatmap & Streak Suite | 15-case suite (`dateUtils`, `streakUtils`, `productivityUtils`, `productivityService`) | Passed (`ALL_PHASE_3_TESTS_PASSED`) |
 
 ---
 
@@ -273,6 +282,9 @@ npm run package:extension
 ---
 
 ## Changelog
+
+### Phase 3 – Dynamic Productivity Heatmap (2026-12-21)
+- **Features Added:** Real append-only completion history (`productivityService.js`), configurable 5-level intensity thresholds (`productivityUtils.js`), timezone-aware streak calculations (`streakUtils.js`, `dateUtils.js`), interactive `DayDetailModal`, dynamic 365-day `ContributionGraph`, live `Calendar` view, and dynamic Weekly/Monthly summaries on `Productivity`.
 
 ### Phase 2 – Task Management, Reminders & Extension Foundation (2026-12-21)
 - **Features Added:** Full task CRUD with validation modals, `P0`–`P3` priority & due-date sorting, `My Tasks` views (`All`, `Today`, `Upcoming`, `Completed`, `Overdue`) and filters, `localStorage` persistence, completion/reopen timestamp history, task reminders (`reminderDate`, `reminderTime`, `notificationStatus`), `ReminderToast`, Chrome Extension MV3 foundation (`manifest.json`, `background.js`, `popup.*`, icons), and `package-extension.mjs` ZIP packager.
@@ -286,7 +298,7 @@ npm run package:extension
 
 ## Known Issues and Future Improvements
 
-- **Contribution Graph Data:** Currently uses deterministic mock data (`src/data/mockData.js`); live integration with completed tasks is scheduled for Phase 3.
+- **Analytics & Extension UI:** Advanced category/priority analytics and the full Chrome Extension popup interface are scheduled for Phase 4.
 - **Cross-Context Sync:** Website (`localStorage`) and Chrome Extension (`chrome.storage.local`) operate independently until Supabase cloud sync is added in Phase 5.
 - **Automated Browser E2E Suite:** Formal E2E UI tests and GitHub Pages CI/CD are scheduled for Phase 6.
 
