@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:extension": "node scripts/package-extension.mjs",
+    "package:extension": "node scripts/package-extension.mjs --zip",
     "preview": "vite preview"
   },
   "dependencies": {
