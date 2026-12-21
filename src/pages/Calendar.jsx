@@ -7,11 +7,11 @@ import { parseLocalDateKey, toLocalDateKey } from '../utils/dateUtils';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const LEVEL_DOTS = [
-  'bg-[#22332A]',
-  'bg-[#164B35]',
-  'bg-[#0F6B45]',
-  'bg-[#10B981]',
-  'bg-[#6EE7B7]',
+  'bg-[#282828]',
+  'bg-[#147A3B]',
+  'bg-[#169C46]',
+  'bg-[#1DB954]',
+  'bg-[#1ED760]',
 ];
 
 export default function Calendar() {

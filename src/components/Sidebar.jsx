@@ -37,7 +37,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-dg-card border-r border-dg-border transition-all duration-200 ease-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-dg-sidebar border-r border-dg-border transition-all duration-200 ease-out lg:static lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'lg:w-[68px]' : 'w-60'}`}
       >
@@ -55,7 +55,7 @@ export default function Sidebar({
             >
               <span className="rounded-[2px] bg-dg-emerald" />
               <span className="rounded-[2px] bg-dg-emerald-soft" />
-              <span className="rounded-[2px] bg-[#164B35]" />
+              <span className="rounded-[2px] bg-[#147A3B]" />
               <span className="rounded-[2px] bg-dg-emerald" />
             </div>
             {!collapsed && (

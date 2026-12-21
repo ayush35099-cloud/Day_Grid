@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
-  --bg: #101714;
-  --surface: #1b2922;
-  --elevated: #22332a;
-  --hover: #26382f;
-  --border: #34463b;
-  --emerald: #10b981;
-  --emerald-soft: #6ee7b7;
-  --text: #f3f4f6;
-  --muted: #a7b4ac;
+  --bg: #121212;
+  --surface: #181818;
+  --elevated: #282828;
+  --hover: #2a2a2a;
+  --border: #303030;
+  --emerald: #1db954;
+  --emerald-soft: #1ed760;
+  --text: #ffffff;
+  --muted: #b3b3b3;
 }
 
 * {
@@ -64,7 +64,7 @@ body {
 }
 
 .sq-dim {
-  background-color: #164b35;
+  background-color: #147a3b;
 }
 
 .sq-med {
@@ -90,8 +90,8 @@ body {
   font-size: 10px;
   font-weight: 600;
   color: var(--emerald-soft);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  background-color: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(29, 185, 84, 0.35);
+  background-color: rgba(29, 185, 84, 0.14);
   padding: 2px 6px;
   border-radius: 999px;
 }

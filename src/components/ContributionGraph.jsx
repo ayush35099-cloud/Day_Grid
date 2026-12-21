@@ -4,11 +4,11 @@ import { buildYearGrid } from '../utils/productivityUtils';
 import DayDetailModal from './DayDetailModal';
 
 const LEVEL_COLORS = [
-  'bg-[#22332A] border-[#34463B]/70', // Level 0: 0 tasks
-  'bg-[#164B35] border-[#164B35]',    // Level 1: 1 task
-  'bg-[#0F6B45] border-[#0F6B45]',    // Level 2: 2-3 tasks
-  'bg-[#10B981] border-[#10B981]',    // Level 3: 4-5 tasks
-  'bg-[#6EE7B7] border-[#6EE7B7]',    // Level 4: 6+ tasks
+  'bg-[#282828] border-[#303030]/70', // Level 0: Empty
+  'bg-[#147A3B] border-[#147A3B]',    // Level 1: 1 task
+  'bg-[#169C46] border-[#169C46]',    // Level 2: 2-3 tasks
+  'bg-[#1DB954] border-[#1DB954]',    // Level 3: 4-5 tasks
+  'bg-[#1ED760] border-[#1ED760]',    // Level 4: 6+ tasks
 ];
 
 const WEEKDAY_LABELS = [

@@ -330,11 +330,11 @@ export default function Settings() {
           <div>
             <p className="text-sm font-medium text-dg-text">Interface Theme</p>
             <p className="text-xs text-dg-muted">
-              DayGrid Charcoal + Emerald palette
+              DayGrid Dark Theme
             </p>
           </div>
           <span className="rounded-lg border border-dg-border bg-dg-elevated px-3 py-1 text-xs text-dg-muted">
-            Charcoal (#101714)
+            Dark (#121212)
           </span>
         </div>
       </section>
