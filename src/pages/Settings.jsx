@@ -14,6 +14,7 @@ export default function Settings() {
     dailyPlan,
     templates,
     missedEvents,
+    snoozeMap,
     accountabilitySettings,
     updateAccountabilitySettings,
     recentMissedCount,
@@ -63,6 +64,7 @@ export default function Settings() {
       dailyPlan,
       templates,
       missedEvents,
+      snoozeMap,
       accountabilitySettings,
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], {

@@ -400,7 +400,11 @@ export function TaskProvider({ children }) {
   };
 
   const bulkCompleteTasks = (ids) => {
-    const { tasks: nextTasks, newlyCompleted } = bulkCompleteTaskRecords(tasks, ids);
+    const {
+      tasks: nextTasks,
+      newlyCompleted,
+      blockedTasks,
+    } = bulkCompleteTaskRecords(tasks, ids);
     setTasks(nextTasks);
     newlyCompleted.forEach((t) => {
       if (t.completedAt) {
@@ -416,6 +420,10 @@ export function TaskProvider({ children }) {
       }
       clearTaskAlarmState(t.id);
     });
+    return {
+      completedCount: newlyCompleted.length,
+      blockedTasks,
+    };
   };
 
   const bulkDeleteTasks = (ids) => {
@@ -436,6 +444,7 @@ export function TaskProvider({ children }) {
     setCompletionEvents(validatedData.completionEvents || []);
     setTemplates(validatedData.templates || []);
     setMissedEvents(validatedData.missedEvents || []);
+    setSnoozeMap(validatedData.snoozeMap || {});
     if (validatedData.dailyPlan) {
       setDailyPlan(validatedData.dailyPlan);
     }
@@ -502,6 +511,7 @@ export function TaskProvider({ children }) {
       dismissReminder,
       missedEvents,
       recentMissedCount,
+      snoozeMap,
       accountabilitySettings,
       updateAccountabilitySettings,
       activeAccountabilityAlert,
@@ -537,6 +547,7 @@ export function TaskProvider({ children }) {
       activeReminder,
       missedEvents,
       recentMissedCount,
+      snoozeMap,
       accountabilitySettings,
       activeAccountabilityAlert,
       dailyPlan,

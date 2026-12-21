@@ -1,5 +1,21 @@
 export const BACKUP_SCHEMA_VERSION = 1;
 
+function sanitizeSnoozeMap(rawSnoozeMap) {
+  if (!rawSnoozeMap || typeof rawSnoozeMap !== 'object' || Array.isArray(rawSnoozeMap)) {
+    return {};
+  }
+  const clean = {};
+  Object.entries(rawSnoozeMap).forEach(([taskId, untilIso]) => {
+    if (typeof taskId !== 'string' || !taskId) return;
+    if (typeof untilIso !== 'string') return;
+    const ms = new Date(untilIso).getTime();
+    if (!Number.isNaN(ms)) {
+      clean[taskId] = untilIso;
+    }
+  });
+  return clean;
+}
+
 export function buildBackupPayload({
   tasks = [],
   completionEvents = [],
@@ -8,6 +24,7 @@ export function buildBackupPayload({
   templates = [],
   missedEvents = [],
   accountabilitySettings = null,
+  snoozeMap = {},
 }) {
   return {
     app: 'DayGrid',
@@ -21,6 +38,7 @@ export function buildBackupPayload({
       templates,
       missedEvents,
       accountabilitySettings,
+      snoozeMap: sanitizeSnoozeMap(snoozeMap),
     },
   };
 }
@@ -57,6 +75,7 @@ export function validateBackupPayload(rawText) {
     const focusSessions = Array.isArray(data.focusSessions) ? data.focusSessions : [];
     const templates = Array.isArray(data.templates) ? data.templates : [];
     const missedEvents = Array.isArray(data.missedEvents) ? data.missedEvents : [];
+    const snoozeMap = sanitizeSnoozeMap(data.snoozeMap);
 
     return {
       valid: true,
@@ -68,6 +87,7 @@ export function validateBackupPayload(rawText) {
         focusSessionsCount: focusSessions.length,
         templatesCount: templates.length,
         missedEventsCount: missedEvents.length,
+        snoozeCount: Object.keys(snoozeMap).length,
         hasDailyPlan: Boolean(data.dailyPlan && Array.isArray(data.dailyPlan.items)),
       },
       data: {
@@ -78,6 +98,7 @@ export function validateBackupPayload(rawText) {
         templates,
         missedEvents,
         accountabilitySettings: data.accountabilitySettings || null,
+        snoozeMap,
       },
     };
   } catch {

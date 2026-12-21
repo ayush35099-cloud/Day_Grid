@@ -437,20 +437,47 @@ export function toggleSubtaskRecord(existingTasks, taskId, subtaskId) {
 }
 
 export function bulkCompleteTaskRecords(existingTasks, ids = []) {
-  const idSet = new Set(ids);
+  const remainingIds = new Set(ids);
   let nextTasks = [...existingTasks];
   const newlyCompleted = [];
 
-  idSet.forEach((id) => {
-    const target = nextTasks.find((t) => t.id === id);
-    if (target && !target.completed) {
-      nextTasks = toggleTaskCompletionRecord(nextTasks, id);
-      const updated = nextTasks.find((t) => t.id === id);
-      if (updated) newlyCompleted.push(updated);
-    }
-  });
+  // Iteratively complete selected tasks whose prerequisites are all satisfied,
+  // enabling selected prerequisite chains to complete in valid order.
+  let progress = true;
+  while (progress) {
+    progress = false;
+    const taskMap = new Map(nextTasks.map((t) => [t.id, t]));
 
-  return { tasks: nextTasks, newlyCompleted };
+    for (const id of Array.from(remainingIds)) {
+      const target = taskMap.get(id);
+      if (!target || target.completed) {
+        remainingIds.delete(id);
+        continue;
+      }
+
+      const deps = Array.isArray(target.dependsOn) ? target.dependsOn : [];
+      const hasIncompleteDep = deps.some((depId) => {
+        const dep = taskMap.get(depId);
+        return dep && !dep.completed;
+      });
+
+      if (!hasIncompleteDep) {
+        nextTasks = toggleTaskCompletionRecord(nextTasks, id);
+        const updated = nextTasks.find((t) => t.id === id);
+        if (updated) newlyCompleted.push(updated);
+        remainingIds.delete(id);
+        progress = true;
+      }
+    }
+  }
+
+  // Any remaining selected incomplete tasks are blocked by incomplete prerequisites
+  const finalMap = new Map(nextTasks.map((t) => [t.id, t]));
+  const blockedTasks = Array.from(remainingIds)
+    .map((id) => finalMap.get(id))
+    .filter((t) => t && !t.completed);
+
+  return { tasks: nextTasks, newlyCompleted, blockedTasks };
 }
 
 export function bulkDeleteTaskRecords(existingTasks, ids = []) {

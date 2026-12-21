@@ -304,10 +304,18 @@ export default function Tasks({ searchQuery = '' }) {
             <button
               type="button"
               onClick={() => {
-                const count = selectedIds.length;
-                bulkCompleteTasks(selectedIds);
+                const { completedCount, blockedTasks } = bulkCompleteTasks(selectedIds);
                 setSelectedIds([]);
-                showFeedback(`Marked ${count} task(s) complete.`);
+                if (blockedTasks.length === 0) {
+                  showFeedback(`Marked ${completedCount} task(s) complete.`);
+                } else {
+                  const blockedNames = blockedTasks.map((t) => t.title).join(', ');
+                  showFeedback(
+                    completedCount > 0
+                      ? `Completed ${completedCount} task(s). Skipped ${blockedTasks.length} blocked task(s): ${blockedNames}.`
+                      : `Could not complete ${blockedTasks.length} blocked task(s) due to incomplete prerequisites: ${blockedNames}.`
+                  );
+                }
               }}
               className="inline-flex items-center gap-1 rounded-md bg-dg-emerald px-2.5 py-1.5 text-[11px] font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
             >

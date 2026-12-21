@@ -200,6 +200,8 @@ To_Do_List/
 │   ├── App.jsx
 │   ├── index.css
 │   └── main.jsx
+├── tests/
+│   └── daygrid.test.mjs
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml
@@ -244,6 +246,12 @@ npm install
 
 ```bash
 npm run dev
+```
+
+### Run automated tests
+
+```bash
+npm test
 ```
 
 ### Build production version
@@ -331,13 +339,14 @@ Feature-level checks reported during development cover:
 - Bulk task operations.
 - Backup validation and restoration.
 
-Run the production build:
+Run the automated test suite and production build:
 
 ```bash
+npm test
 npm run build
 ```
 
-A successful build confirms compilation but does not replace browser-level testing of notifications, audio, backup restoration or live deployment.
+A successful build and test run confirm compilation and core logic integrity, though browser-level testing of notifications and audio is still recommended after deployment.
 
 ---
 
@@ -350,7 +359,7 @@ A successful build confirms compilation but does not replace browser-level testi
 | Phase 3 | Productivity heatmap and streaks | Completed |
 | Phase 4 | Smart Accountability Alarm | Completed |
 | Phase 5 | Focus Mode, Daily Planning, Weekly Reports and Smart Suggestions | Completed |
-| Phase 6 | Recurring tasks, subtasks, dependencies, templates, bulk actions and backup/restore | Implemented; final data-integrity verification recommended |
+| Phase 6 | Recurring tasks, subtasks, dependencies, templates, bulk actions and backup/restore | Completed |
 
 ### Phase 4 — Smart Accountability
 - Rolling missed-task detection.
