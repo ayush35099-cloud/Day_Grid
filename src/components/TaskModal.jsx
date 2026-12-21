@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X, Tag } from 'lucide-react';
-import { CATEGORIES, PRIORITIES, getTodayDateString } from '../utils/taskUtils';
+import { Bell, X, Tag } from 'lucide-react';
+import { CATEGORIES, PRIORITIES, computeReminderAt, getTodayDateString } from '../utils/taskUtils';
 
 export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = null }) {
   const isEditing = Boolean(initialTask);
@@ -10,6 +10,8 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
   const [priority, setPriority] = useState('Medium');
   const [dueDate, setDueDate] = useState('');
   const [category, setCategory] = useState('Work');
+  const [reminderDate, setReminderDate] = useState('');
+  const [reminderTime, setReminderTime] = useState('');
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
   const [errors, setErrors] = useState({});
@@ -23,6 +25,8 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       setPriority(initialTask.priority || 'Medium');
       setDueDate(initialTask.dueDate || '');
       setCategory(initialTask.category || 'Work');
+      setReminderDate(initialTask.reminderDate || '');
+      setReminderTime(initialTask.reminderTime || '');
       setTags(Array.isArray(initialTask.tags) ? initialTask.tags : []);
     } else {
       setTitle('');
@@ -30,6 +34,8 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       setPriority('Medium');
       setDueDate(getTodayDateString());
       setCategory('Work');
+      setReminderDate('');
+      setReminderTime('');
       setTags([]);
     }
     setTagInput('');
@@ -103,6 +109,15 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       nextErrors.dueDate = 'Please enter a valid due date.';
     }
 
+    if ((reminderDate && !reminderTime) || (!reminderDate && reminderTime)) {
+      nextErrors.reminder = 'Set both reminder date and time, or leave both empty.';
+    } else if (reminderDate && reminderTime) {
+      const reminderAt = computeReminderAt(reminderDate, reminderTime);
+      if (!reminderAt) {
+        nextErrors.reminder = 'Please enter a valid reminder date and time.';
+      }
+    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -121,6 +136,8 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       priority,
       dueDate,
       category,
+      reminderDate,
+      reminderTime,
       tags: finalTags,
     });
     onClose();
@@ -272,6 +289,58 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Optional Reminder */}
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[#F0F6FC]">
+                <Bell className="h-3.5 w-3.5 text-[#8B949E]" />
+                Reminder <span className="text-[#8B949E] font-normal">(optional)</span>
+              </label>
+              {(reminderDate || reminderTime) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReminderDate('');
+                    setReminderTime('');
+                    setErrors((prev) => ({ ...prev, reminder: undefined }));
+                  }}
+                  className="text-[11px] text-[#8B949E] hover:text-[#F0F6FC] cursor-pointer"
+                >
+                  Clear reminder
+                </button>
+              )}
+            </div>
+
+            <div className="mt-1.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                aria-label="Reminder date"
+                type="date"
+                value={reminderDate}
+                onChange={(e) => {
+                  setReminderDate(e.target.value);
+                  if (errors.reminder) setErrors((prev) => ({ ...prev, reminder: undefined }));
+                }}
+                className="w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353] scheme-dark"
+              />
+              <input
+                aria-label="Reminder time"
+                type="time"
+                value={reminderTime}
+                onChange={(e) => {
+                  setReminderTime(e.target.value);
+                  if (errors.reminder) setErrors((prev) => ({ ...prev, reminder: undefined }));
+                }}
+                className="w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353] scheme-dark"
+              />
+            </div>
+
+            {errors.reminder && (
+              <p className="mt-1 text-xs text-[#FF7B72]" role="alert">
+                {errors.reminder}
+              </p>
+            )}
           </div>
 
           {/* Optional Tags */}

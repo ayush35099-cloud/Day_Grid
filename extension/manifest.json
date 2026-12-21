@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "DayGrid — Productivity & Task Reminders",
+  "version": "0.1.0",
+  "description": "Companion Chrome Extension for DayGrid task reminders and daily productivity tracking.",
+  "permissions": [
+    "alarms",
+    "notifications",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

@@ -1,4 +1,8 @@
-import { addDaysToDateString, getTodayDateString } from '../utils/taskUtils.js';
+import {
+  addDaysToDateString,
+  computeReminderAt,
+  getTodayDateString,
+} from '../utils/taskUtils.js';
 
 const STORAGE_KEY = 'daygrid_tasks_v1';
 
@@ -31,6 +35,10 @@ function getInitialSeedTasks() {
       dueDate: today,
       category: 'Coding',
       tags: ['backend', 'security'],
+      reminderDate: tomorrow,
+      reminderTime: '09:30',
+      reminderAt: computeReminderAt(tomorrow, '09:30'),
+      notificationStatus: 'scheduled',
       completed: false,
       createdAt: nowIso,
       completedAt: null,
@@ -44,6 +52,10 @@ function getInitialSeedTasks() {
       dueDate: today,
       category: 'Work',
       tags: ['planning'],
+      reminderDate: '',
+      reminderTime: '',
+      reminderAt: null,
+      notificationStatus: 'none',
       completed: false,
       createdAt: nowIso,
       completedAt: null,
@@ -57,6 +69,10 @@ function getInitialSeedTasks() {
       dueDate: tomorrow,
       category: 'Study',
       tags: ['architecture'],
+      reminderDate: '',
+      reminderTime: '',
+      reminderAt: null,
+      notificationStatus: 'none',
       completed: false,
       createdAt: nowIso,
       completedAt: null,
@@ -70,6 +86,10 @@ function getInitialSeedTasks() {
       dueDate: yesterday,
       category: 'Projects',
       tags: ['daygrid'],
+      reminderDate: '',
+      reminderTime: '',
+      reminderAt: null,
+      notificationStatus: 'none',
       completed: false,
       createdAt: nowIso,
       completedAt: null,
@@ -83,6 +103,10 @@ function getInitialSeedTasks() {
       dueDate: nextWeek,
       category: 'Personal',
       tags: ['health'],
+      reminderDate: '',
+      reminderTime: '',
+      reminderAt: null,
+      notificationStatus: 'none',
       completed: false,
       createdAt: nowIso,
       completedAt: null,
@@ -96,12 +120,32 @@ function getInitialSeedTasks() {
       dueDate: today,
       category: 'Coding',
       tags: ['ui', 'tailwind'],
+      reminderDate: '',
+      reminderTime: '',
+      reminderAt: null,
+      notificationStatus: 'none',
       completed: true,
       createdAt: nowIso,
       completedAt: nowIso,
       completionHistory: [{ action: 'completed', timestamp: nowIso }],
     },
   ];
+}
+
+function normalizeTask(task) {
+  const reminderDate = task.reminderDate || '';
+  const reminderTime = task.reminderTime || '';
+  const reminderAt = task.reminderAt || computeReminderAt(reminderDate, reminderTime);
+  const notificationStatus =
+    task.notificationStatus || (reminderAt && !task.completed ? 'scheduled' : 'none');
+
+  return {
+    ...task,
+    reminderDate,
+    reminderTime,
+    reminderAt,
+    notificationStatus,
+  };
 }
 
 export function loadTasks() {
@@ -116,7 +160,7 @@ export function loadTasks() {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed;
+    return parsed.map(normalizeTask);
   } catch {
     return [];
   }
@@ -132,6 +176,10 @@ export function saveTasks(tasks) {
 
 export function createTaskRecord(existingTasks, input) {
   const nowIso = new Date().toISOString();
+  const reminderDate = input.reminderDate || '';
+  const reminderTime = input.reminderTime || '';
+  const reminderAt = computeReminderAt(reminderDate, reminderTime);
+
   const newTask = {
     id: generateUniqueId(existingTasks),
     title: input.title.trim(),
@@ -140,6 +188,10 @@ export function createTaskRecord(existingTasks, input) {
     dueDate: input.dueDate || '',
     category: input.category || 'Work',
     tags: Array.isArray(input.tags) ? input.tags : [],
+    reminderDate,
+    reminderTime,
+    reminderAt,
+    notificationStatus: reminderAt ? 'scheduled' : 'none',
     completed: false,
     createdAt: nowIso,
     completedAt: null,
@@ -151,6 +203,26 @@ export function createTaskRecord(existingTasks, input) {
 export function updateTaskRecord(existingTasks, id, updates) {
   return existingTasks.map((task) => {
     if (task.id !== id) return task;
+
+    const nextReminderDate =
+      updates.reminderDate !== undefined ? updates.reminderDate : task.reminderDate || '';
+    const nextReminderTime =
+      updates.reminderTime !== undefined ? updates.reminderTime : task.reminderTime || '';
+    const nextReminderAt = computeReminderAt(nextReminderDate, nextReminderTime);
+
+    let nextNotificationStatus = task.notificationStatus || 'none';
+    if (!nextReminderAt) {
+      nextNotificationStatus = 'none';
+    } else if (task.completed) {
+      nextNotificationStatus = 'cancelled';
+    } else if (
+      nextReminderAt !== task.reminderAt ||
+      nextNotificationStatus === 'cancelled' ||
+      nextNotificationStatus === 'none'
+    ) {
+      nextNotificationStatus = 'scheduled';
+    }
+
     return {
       ...task,
       title: updates.title !== undefined ? updates.title.trim() : task.title,
@@ -162,6 +234,10 @@ export function updateTaskRecord(existingTasks, id, updates) {
       dueDate: updates.dueDate ?? task.dueDate,
       category: updates.category ?? task.category,
       tags: Array.isArray(updates.tags) ? updates.tags : task.tags,
+      reminderDate: nextReminderDate,
+      reminderTime: nextReminderTime,
+      reminderAt: nextReminderAt,
+      notificationStatus: nextNotificationStatus,
       updatedAt: new Date().toISOString(),
     };
   });
@@ -173,6 +249,8 @@ export function deleteTaskRecord(existingTasks, id) {
 
 export function toggleTaskCompletionRecord(existingTasks, id) {
   const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+
   return existingTasks.map((task) => {
     if (task.id !== id) return task;
     const nextCompleted = !task.completed;
@@ -185,11 +263,34 @@ export function toggleTaskCompletionRecord(existingTasks, id) {
       timestamp: nowIso,
     });
 
+    // Prevent completed tasks from triggering unwanted reminders
+    let nextNotificationStatus = task.notificationStatus || 'none';
+    if (nextCompleted) {
+      if (nextNotificationStatus === 'scheduled') {
+        nextNotificationStatus = 'cancelled';
+      }
+    } else if (task.reminderAt) {
+      const reminderMs = new Date(task.reminderAt).getTime();
+      nextNotificationStatus =
+        !Number.isNaN(reminderMs) && reminderMs > nowMs ? 'scheduled' : task.notificationStatus;
+    }
+
     return {
       ...task,
       completed: nextCompleted,
       completedAt: nextCompleted ? nowIso : null,
+      notificationStatus: nextNotificationStatus,
       completionHistory: history,
+    };
+  });
+}
+
+export function markReminderSentRecord(existingTasks, id) {
+  return existingTasks.map((task) => {
+    if (task.id !== id || task.completed) return task;
+    return {
+      ...task,
+      notificationStatus: 'sent',
     };
   });
 }

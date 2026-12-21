@@ -74,6 +74,28 @@ export function formatTimestamp(isoString) {
   });
 }
 
+export function computeReminderAt(reminderDate, reminderTime) {
+  if (!reminderDate || !reminderTime) return null;
+  const [y, m, d] = reminderDate.split('-').map(Number);
+  const [hh, mm] = reminderTime.split(':').map(Number);
+  if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) return null;
+  const localDate = new Date(y, m - 1, d, hh, mm, 0, 0);
+  if (Number.isNaN(localDate.getTime())) return null;
+  return localDate.toISOString();
+}
+
+export function formatReminderLabel(reminderDate, reminderTime, todayStr = getTodayDateString()) {
+  if (!reminderDate || !reminderTime) return '';
+  const dateLabel = formatDueDateLabel(reminderDate, todayStr);
+  const [hh, mm] = reminderTime.split(':').map(Number);
+  const temp = new Date(2026, 0, 1, hh, mm);
+  const timeLabel = temp.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${dateLabel} at ${timeLabel}`;
+}
+
 /**
  * Sorts incomplete tasks by priority (P0 -> P3), then nearest due date,
  * then creation time.

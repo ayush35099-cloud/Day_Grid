@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import { TaskProvider } from './context/TaskContext';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
+import ReminderToast from './components/ReminderToast';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
 import Productivity from './pages/Productivity';
@@ -54,6 +55,7 @@ export default function App() {
           </main>
         </div>
       </div>
+      <ReminderToast />
     </TaskProvider>
   );
 }

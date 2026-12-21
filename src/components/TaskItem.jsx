@@ -1,7 +1,8 @@
-import { Calendar, Check, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Bell, Calendar, Check, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import {
   PRIORITY_CODE,
   formatDueDateLabel,
+  formatReminderLabel,
   formatTimestamp,
   isOverdueTask,
 } from '../utils/taskUtils';
@@ -86,6 +87,21 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
             {task.completed && task.completedAt && (
               <span className="text-[11px] text-[#39D353]">
                 Completed {formatTimestamp(task.completedAt)}
+              </span>
+            )}
+
+            {task.reminderDate && task.reminderTime && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] ${
+                  task.notificationStatus === 'scheduled'
+                    ? 'border-[#26A641]/35 bg-[#26A641]/10 text-[#39D353]'
+                    : 'border-[#30363D] bg-[#0D1117] text-[#8B949E]'
+                }`}
+              >
+                <Bell className="h-3 w-3" />
+                {formatReminderLabel(task.reminderDate, task.reminderTime)}
+                {task.notificationStatus === 'sent' && ' · Sent'}
+                {task.notificationStatus === 'cancelled' && ' · Cancelled'}
               </span>
             )}
           </div>
