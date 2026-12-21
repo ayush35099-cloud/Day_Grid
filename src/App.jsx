@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
+import { TaskProvider } from './context/TaskContext';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import Dashboard from './pages/Dashboard';
@@ -25,32 +26,34 @@ export default function App() {
   const pageTitle = PAGE_TITLES[location.pathname] || 'Overview';
 
   return (
-    <div className="flex min-h-screen bg-[#0D1117] text-[#F0F6FC]">
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          title={pageTitle}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+    <TaskProvider>
+      <div className="flex min-h-screen bg-[#0D1117] text-[#F0F6FC]">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Routes>
-            <Route path="/" element={<Dashboard searchQuery={searchQuery} />} />
-            <Route path="/tasks" element={<Tasks searchQuery={searchQuery} />} />
-            <Route path="/productivity" element={<Productivity />} />
-            <Route path="/calendar" element={<Calendar />} />
-            <Route path="/settings" element={<Settings />} />
-          </Routes>
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar
+            title={pageTitle}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+          />
+
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <Routes>
+              <Route path="/" element={<Dashboard searchQuery={searchQuery} />} />
+              <Route path="/tasks" element={<Tasks searchQuery={searchQuery} />} />
+              <Route path="/productivity" element={<Productivity />} />
+              <Route path="/calendar" element={<Calendar />} />
+              <Route path="/settings" element={<Settings />} />
+            </Routes>
+          </main>
+        </div>
       </div>
-    </div>
+    </TaskProvider>
   );
 }

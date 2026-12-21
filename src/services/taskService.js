@@ -1,0 +1,195 @@
+import { addDaysToDateString, getTodayDateString } from '../utils/taskUtils.js';
+
+const STORAGE_KEY = 'daygrid_tasks_v1';
+
+function generateUniqueId(existingTasks = []) {
+  const existingIds = new Set(existingTasks.map((t) => t.id));
+  let candidate = '';
+  do {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      candidate = `task_${crypto.randomUUID()}`;
+    } else {
+      candidate = `task_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+  } while (existingIds.has(candidate));
+  return candidate;
+}
+
+function getInitialSeedTasks() {
+  const today = getTodayDateString();
+  const yesterday = addDaysToDateString(today, -1);
+  const tomorrow = addDaysToDateString(today, 1);
+  const nextWeek = addDaysToDateString(today, 3);
+  const nowIso = new Date().toISOString();
+
+  return [
+    {
+      id: 'task_seed_1',
+      title: 'Implement API rate-limiting middleware',
+      description: 'Add token bucket limiter for public endpoints and update integration tests.',
+      priority: 'Urgent',
+      dueDate: today,
+      category: 'Coding',
+      tags: ['backend', 'security'],
+      completed: false,
+      createdAt: nowIso,
+      completedAt: null,
+      completionHistory: [],
+    },
+    {
+      id: 'task_seed_2',
+      title: 'Finalize Q1 product roadmap brief',
+      description: 'Align engineering milestones with design review feedback.',
+      priority: 'High',
+      dueDate: today,
+      category: 'Work',
+      tags: ['planning'],
+      completed: false,
+      createdAt: nowIso,
+      completedAt: null,
+      completionHistory: [],
+    },
+    {
+      id: 'task_seed_3',
+      title: 'Review system design notes on caching',
+      description: 'Read chapter 4 and summarize cache invalidation trade-offs.',
+      priority: 'Medium',
+      dueDate: tomorrow,
+      category: 'Study',
+      tags: ['architecture'],
+      completed: false,
+      createdAt: nowIso,
+      completedAt: null,
+      completionHistory: [],
+    },
+    {
+      id: 'task_seed_4',
+      title: 'Update DayGrid project milestone tracker',
+      description: 'Prepare Phase 2 acceptance checklist and verify edge cases.',
+      priority: 'High',
+      dueDate: yesterday,
+      category: 'Projects',
+      tags: ['daygrid'],
+      completed: false,
+      createdAt: nowIso,
+      completedAt: null,
+      completionHistory: [],
+    },
+    {
+      id: 'task_seed_5',
+      title: 'Schedule annual health checkup',
+      description: 'Book morning slot at clinic before Friday.',
+      priority: 'Low',
+      dueDate: nextWeek,
+      category: 'Personal',
+      tags: ['health'],
+      completed: false,
+      createdAt: nowIso,
+      completedAt: null,
+      completionHistory: [],
+    },
+    {
+      id: 'task_seed_6',
+      title: 'Refactor dashboard card layout tokens',
+      description: 'Standardize border and spacing tokens across overview widgets.',
+      priority: 'Medium',
+      dueDate: today,
+      category: 'Coding',
+      tags: ['ui', 'tailwind'],
+      completed: true,
+      createdAt: nowIso,
+      completedAt: nowIso,
+      completionHistory: [{ action: 'completed', timestamp: nowIso }],
+    },
+  ];
+}
+
+export function loadTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) {
+      const seeded = getInitialSeedTasks();
+      saveTasks(seeded);
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed;
+  } catch {
+    return [];
+  }
+}
+
+export function saveTasks(tasks) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function createTaskRecord(existingTasks, input) {
+  const nowIso = new Date().toISOString();
+  const newTask = {
+    id: generateUniqueId(existingTasks),
+    title: input.title.trim(),
+    description: (input.description || '').trim(),
+    priority: input.priority || 'Medium',
+    dueDate: input.dueDate || '',
+    category: input.category || 'Work',
+    tags: Array.isArray(input.tags) ? input.tags : [],
+    completed: false,
+    createdAt: nowIso,
+    completedAt: null,
+    completionHistory: [],
+  };
+  return [newTask, ...existingTasks];
+}
+
+export function updateTaskRecord(existingTasks, id, updates) {
+  return existingTasks.map((task) => {
+    if (task.id !== id) return task;
+    return {
+      ...task,
+      title: updates.title !== undefined ? updates.title.trim() : task.title,
+      description:
+        updates.description !== undefined
+          ? updates.description.trim()
+          : task.description,
+      priority: updates.priority ?? task.priority,
+      dueDate: updates.dueDate ?? task.dueDate,
+      category: updates.category ?? task.category,
+      tags: Array.isArray(updates.tags) ? updates.tags : task.tags,
+      updatedAt: new Date().toISOString(),
+    };
+  });
+}
+
+export function deleteTaskRecord(existingTasks, id) {
+  return existingTasks.filter((task) => task.id !== id);
+}
+
+export function toggleTaskCompletionRecord(existingTasks, id) {
+  const nowIso = new Date().toISOString();
+  return existingTasks.map((task) => {
+    if (task.id !== id) return task;
+    const nextCompleted = !task.completed;
+    const history = Array.isArray(task.completionHistory)
+      ? [...task.completionHistory]
+      : [];
+
+    history.push({
+      action: nextCompleted ? 'completed' : 'reopened',
+      timestamp: nowIso,
+    });
+
+    return {
+      ...task,
+      completed: nextCompleted,
+      completedAt: nextCompleted ? nowIso : null,
+      completionHistory: history,
+    };
+  });
+}
