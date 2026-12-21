@@ -288,7 +288,7 @@ npm run package:extension
 ## Changelog
 
 ### Phase 3 – Dynamic Productivity Heatmap (2026-12-21)
-- **Features Added:** Real append-only completion history (`productivityService.js`), configurable 5-level intensity thresholds (`productivityUtils.js`), timezone-aware streak calculations (`streakUtils.js`, `dateUtils.js`), interactive `DayDetailModal`, dynamic 365-day `ContributionGraph`, live `Calendar` view, and dynamic Weekly/Monthly summaries on `Productivity`.
+- **Features Added:** Real append-only completion history (`productivityService.js`), configurable 5-level intensity thresholds (`productivityUtils.js`), timezone-aware streak calculations (`streakUtils.js`, `dateUtils.js`), interactive `DayDetailModal`, dynamic 365-day & year-selectable `ContributionGraph` (with 12-month calendar view and 4-stat summary grid on `Productivity`), and live `Calendar` view.
 
 ### Phase 2 – Task Management, Reminders & Extension Foundation (2026-12-21)
 - **Features Added:** Full task CRUD with validation modals, `P0`–`P3` priority & due-date sorting, `My Tasks` views (`All`, `Today`, `Upcoming`, `Completed`, `Overdue`) and filters, `localStorage` persistence, completion/reopen timestamp history, task reminders (`reminderDate`, `reminderTime`, `notificationStatus`), `ReminderToast`, Chrome Extension MV3 foundation (`manifest.json`, `background.js`, `popup.*`, icons), and `package-extension.mjs` ZIP packager.

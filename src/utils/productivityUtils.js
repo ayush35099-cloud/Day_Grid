@@ -133,6 +133,120 @@ export function build365DayGrid(eventsByDate = {}, todayKey = toLocalDateKey()) 
   };
 }
 
+/**
+ * Returns sorted (descending) list of calendar years present in completion history,
+ * always including the current year.
+ */
+export function getAvailableYears(eventsByDate = {}, todayKey = toLocalDateKey()) {
+  const currentYear = Number(todayKey.slice(0, 4)) || new Date().getFullYear();
+  const years = new Set([currentYear]);
+
+  Object.keys(eventsByDate).forEach((dateKey) => {
+    const events = eventsByDate[dateKey];
+    if (!Array.isArray(events) || events.length === 0) return;
+    const yr = Number(dateKey.slice(0, 4));
+    if (!Number.isNaN(yr) && yr > 1970) {
+      years.add(yr);
+    }
+  });
+
+  return Array.from(years).sort((a, b) => b - a);
+}
+
+/**
+ * Builds a full Jan 1 – Dec 31 calendar grid for a specific year (all 12 months),
+ * aligned to Sunday-Saturday week columns.
+ */
+export function buildYearGrid(eventsByDate = {}, year, todayKey = toLocalDateKey()) {
+  const targetYear = Number(year) || Number(todayKey.slice(0, 4));
+  const startKey = `${targetYear}-01-01`;
+  const endKey = `${targetYear}-12-31`;
+  const gridStartKey = getWeekStartKey(startKey);
+  const endObj = parseLocalDateKey(endKey);
+  const gridEndKey = addDaysToDateKey(endKey, 6 - endObj.getDay());
+
+  const days = [];
+  let cursorKey = gridStartKey;
+  let totalCompleted = 0;
+  let activeDays = 0;
+  let mostProductiveDay = null;
+
+  while (cursorKey && cursorKey <= gridEndKey) {
+    const isPadding = cursorKey < startKey || cursorKey > endKey;
+    const isFuture = !isPadding && cursorKey > todayKey;
+    const dateObj = parseLocalDateKey(cursorKey);
+    const dayEvents = !isPadding && !isFuture ? eventsByDate[cursorKey] || [] : [];
+    const completedTasks = dayEvents.length;
+    const level = isPadding || isFuture ? 0 : getIntensityLevel(completedTasks);
+    const score = isPadding || isFuture ? 0 : computeDailyScore(completedTasks);
+
+    if (!isPadding && !isFuture && completedTasks > 0) {
+      activeDays += 1;
+      totalCompleted += completedTasks;
+      if (
+        !mostProductiveDay ||
+        completedTasks > mostProductiveDay.completedTasks
+      ) {
+        mostProductiveDay = {
+          date: cursorKey,
+          formattedDate: formatDateKeyReadable(cursorKey),
+          completedTasks,
+          score,
+        };
+      }
+    }
+
+    days.push({
+      date: cursorKey,
+      formattedDate: formatDateKeyReadable(cursorKey),
+      monthIndex: dateObj.getMonth(),
+      monthLabel: MONTH_NAMES[dateObj.getMonth()],
+      dayOfMonth: dateObj.getDate(),
+      dayOfWeek: dateObj.getDay(),
+      completedTasks,
+      score,
+      level,
+      intensityLabel: getIntensityLabel(level),
+      events: dayEvents,
+      isPadding,
+      isFuture,
+    });
+
+    cursorKey = addDaysToDateKey(cursorKey, 1);
+  }
+
+  const weeks = [];
+  for (let i = 0; i < days.length; i += 7) {
+    weeks.push(days.slice(i, i + 7));
+  }
+
+  const monthLabels = [];
+  let lastMonth = -1;
+  weeks.forEach((week, weekIdx) => {
+    const firstValidDay = week.find((d) => !d.isPadding && d.dayOfMonth <= 7);
+    if (firstValidDay && firstValidDay.monthIndex !== lastMonth) {
+      monthLabels.push({
+        label: firstValidDay.monthLabel,
+        weekIndex: weekIdx,
+      });
+      lastMonth = firstValidDay.monthIndex;
+    }
+  });
+
+  const averagePerActiveDay =
+    activeDays > 0 ? Number((totalCompleted / activeDays).toFixed(1)) : 0;
+
+  return {
+    year: targetYear,
+    weeks,
+    monthLabels,
+    totalCompleted,
+    activeDays,
+    averagePerActiveDay,
+    mostProductiveDay,
+  };
+}
+
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function computeWeeklySummary(eventsByDate = {}, todayKey = toLocalDateKey()) {

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTasks } from '../context/TaskContext';
+import { buildYearGrid } from '../utils/productivityUtils';
 import DayDetailModal from './DayDetailModal';
 
 const LEVEL_COLORS = [
@@ -16,12 +17,29 @@ const WEEKDAY_LABELS = [
   { row: 5, label: 'Fri' },
 ];
 
-export default function ContributionGraph() {
+export default function ContributionGraph({
+  selectedYear = null,
+  availableYears = [],
+  onSelectYear = null,
+}) {
   const { productivity } = useTasks();
   const [tooltip, setTooltip] = useState(null);
   const [selectedDay, setSelectedDay] = useState(null);
 
-  const { weeks, monthLabels, totalCompleted, activeDays } = productivity.grid;
+  const isYearMode = selectedYear !== null;
+
+  const activeGrid = useMemo(() => {
+    if (isYearMode) {
+      return buildYearGrid(
+        productivity.eventsByDate,
+        selectedYear,
+        productivity.todayKey
+      );
+    }
+    return productivity.grid;
+  }, [isYearMode, selectedYear, productivity]);
+
+  const { weeks, monthLabels, totalCompleted, activeDays } = activeGrid;
 
   const handleCellEnter = (event, day) => {
     if (day.isPadding) return;
@@ -43,20 +61,52 @@ export default function ContributionGraph() {
       className="rounded-xl border border-[#30363D] bg-[#161B22] p-5"
     >
       {/* Header */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-[#F0F6FC]">
-            Productivity Activity
+            {isYearMode
+              ? `${totalCompleted.toLocaleString()} ${
+                  totalCompleted === 1 ? 'task' : 'tasks'
+                } completed in ${selectedYear}`
+              : 'Productivity Activity'}
           </h2>
           <p className="text-xs text-[#8B949E]">
-            {totalCompleted.toLocaleString()} {totalCompleted === 1 ? 'task' : 'tasks'} completed across{' '}
-            {activeDays} active {activeDays === 1 ? 'day' : 'days'} in the last 365 days
+            {isYearMode
+              ? `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} across all 12 months`
+              : `${totalCompleted.toLocaleString()} ${
+                  totalCompleted === 1 ? 'task' : 'tasks'
+                } completed across ${activeDays} active ${
+                  activeDays === 1 ? 'day' : 'days'
+                } in the last 365 days`}
           </p>
         </div>
 
-        <span className="text-xs font-mono text-[#8B949E]">
-          365-day grid
-        </span>
+        {/* Year selector (when in year mode) or 365-day label */}
+        {isYearMode && availableYears.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select year">
+            {availableYears.map((yr) => {
+              const active = yr === selectedYear;
+              return (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => onSelectYear?.(yr)}
+                  className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#26A641] text-[#0D1117]'
+                      : 'border border-[#30363D] bg-[#0D1117] text-[#8B949E] hover:text-[#F0F6FC]'
+                  }`}
+                >
+                  {yr}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <span className="text-xs font-mono text-[#8B949E]">
+            365-day grid
+          </span>
+        )}
       </div>
 
       {/* Scrollable Graph Container */}
@@ -89,8 +139,8 @@ export default function ContributionGraph() {
               ))}
             </div>
 
-            {/* 53-Week Grid */}
-            <div className="flex gap-[3px]" role="grid" aria-label="365 day productivity grid">
+            {/* Week Grid */}
+            <div className="flex gap-[3px]" role="grid" aria-label="Productivity contribution grid">
               {weeks.map((week, weekIdx) => (
                 <div key={weekIdx} className="flex flex-col gap-[3px]" role="row">
                   {week.map((day) => {
@@ -116,7 +166,7 @@ export default function ContributionGraph() {
                         aria-label={`${day.formattedDate}: ${day.completedTasks} tasks completed, ${day.intensityLabel}, score ${day.score}`}
                         className={`h-[12px] w-[12px] cursor-pointer rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:ring-1 hover:ring-[#F0F6FC]/60 focus:outline-none focus:ring-1 focus:ring-[#39D353] ${
                           LEVEL_COLORS[day.level]
-                        }`}
+                        } ${day.isFuture ? 'opacity-40' : ''}`}
                       />
                     );
                   })}
