@@ -108,3 +108,44 @@ export function previewEscalationSound(level, volume = 0.7, onEnded) {
     onEnded,
   });
 }
+
+/**
+ * Subtle two-note Web Audio chime when a Focus Mode session finishes.
+ */
+export function playFocusCompleteChime(volume = 0.5) {
+  if (typeof window === 'undefined') return false;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return false;
+
+  try {
+    const ctx = new Ctx();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const safeVol = Math.max(0, Math.min(1, Number(volume) || 0.5)) * 0.18;
+    const notes = [523.25, 659.25]; // C5 -> E5 gentle chime
+    let start = ctx.currentTime;
+
+    notes.forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, safeVol), start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.3);
+      start += 0.18;
+    });
+
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 1000);
+    return true;
+  } catch {
+    return false;
+  }
+}

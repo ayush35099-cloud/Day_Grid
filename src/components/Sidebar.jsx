@@ -5,6 +5,7 @@ import {
   BarChart3,
   CalendarDays,
   Settings,
+  Timer,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -14,6 +15,7 @@ import { userProfile } from '../data/mockData';
 const navItems = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
+  { to: '/focus', label: 'Focus Mode', icon: Timer },
   { to: '/productivity', label: 'Productivity', icon: BarChart3 },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/settings', label: 'Settings', icon: Settings },

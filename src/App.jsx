@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { TaskProvider } from './context/TaskContext';
+import { FocusProvider } from './context/FocusContext';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import ReminderToast from './components/ReminderToast';
 import AccountabilityAlarmPanel from './components/AccountabilityAlarmPanel';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
+import Focus from './pages/Focus';
 import Productivity from './pages/Productivity';
 import Calendar from './pages/Calendar';
 import Settings from './pages/Settings';
@@ -14,6 +16,7 @@ import Settings from './pages/Settings';
 const PAGE_TITLES = {
   '/': 'Overview',
   '/tasks': 'My Tasks',
+  '/focus': 'Focus Mode',
   '/productivity': 'Productivity',
   '/calendar': 'Calendar',
   '/settings': 'Settings',
@@ -29,7 +32,8 @@ export default function App() {
 
   return (
     <TaskProvider>
-      <div className="flex min-h-screen bg-dg-bg text-dg-text">
+      <FocusProvider>
+        <div className="flex min-h-screen bg-dg-bg text-dg-text">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
@@ -49,6 +53,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Dashboard searchQuery={searchQuery} />} />
               <Route path="/tasks" element={<Tasks searchQuery={searchQuery} />} />
+              <Route path="/focus" element={<Focus />} />
               <Route path="/productivity" element={<Productivity />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/settings" element={<Settings />} />
@@ -56,8 +61,9 @@ export default function App() {
           </main>
         </div>
       </div>
-      <ReminderToast />
-      <AccountabilityAlarmPanel />
+        <ReminderToast />
+        <AccountabilityAlarmPanel />
+      </FocusProvider>
     </TaskProvider>
   );
 }
