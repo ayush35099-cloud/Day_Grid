@@ -98,10 +98,10 @@ export default function Dashboard({ searchQuery }) {
     <div className="space-y-8">
       {/* Welcome header */}
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-[#F0F6FC] sm:text-2xl">
+        <h2 className="text-xl font-semibold tracking-tight text-dg-text sm:text-2xl">
           Good evening! Let&apos;s make today count.
         </h2>
-        <p className="mt-1 text-sm text-[#8B949E]">
+        <p className="mt-1 text-sm text-dg-muted">
           Track your daily execution and keep your activity streak alive.
         </p>
       </div>
@@ -126,10 +126,10 @@ export default function Dashboard({ searchQuery }) {
         className="mx-auto w-full max-w-5xl space-y-4"
       >
         <div className="text-center">
-          <h3 className="text-base font-semibold tracking-tight text-[#F0F6FC]">
+          <h3 className="text-base font-semibold tracking-tight text-dg-text">
             Productivity Overview
           </h3>
-          <p className="mt-0.5 text-xs text-[#8B949E]">
+          <p className="mt-0.5 text-xs text-dg-muted">
             Yearly completion activity and consistency milestones
           </p>
         </div>
@@ -140,22 +140,22 @@ export default function Dashboard({ searchQuery }) {
           onSelectYear={setSelectedYear}
         />
 
-        {/* Four centered statistics below the heatmap (2x2 on mobile, 4-col on desktop) */}
+        {/* Four centered statistics below the heatmap */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {overviewStats.map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-[#30363D] bg-[#161B22] px-4 py-4 text-center"
+              className="rounded-xl border border-dg-border bg-dg-card px-4 py-4 text-center"
             >
-              <p className="text-xs font-medium text-[#8B949E]">{item.label}</p>
+              <p className="text-xs font-medium text-dg-muted">{item.label}</p>
               <p
                 className={`mt-1.5 font-mono text-2xl font-semibold tracking-tight sm:text-3xl ${
-                  item.highlight ? 'text-[#39D353]' : 'text-[#F0F6FC]'
+                  item.highlight ? 'text-dg-emerald' : 'text-dg-text'
                 }`}
               >
                 {item.value}
               </p>
-              <p className="mt-1 text-[11px] text-[#8B949E]">{item.sub}</p>
+              <p className="mt-1 text-[11px] text-dg-muted">{item.sub}</p>
             </div>
           ))}
         </div>

@@ -26,7 +26,6 @@ export default function TaskPreview({ searchQuery = '' }) {
     );
   });
 
-  // Show pending tasks sorted by priority + nearest due date first, then completed today
   const pendingSorted = sortIncompleteTasks(
     matchingTasks.filter((t) => !t.completed)
   );
@@ -40,30 +39,30 @@ export default function TaskPreview({ searchQuery = '' }) {
   return (
     <section
       aria-label="Today's tasks preview"
-      className="rounded-xl border border-[#30363D] bg-[#161B22]"
+      className="rounded-xl border border-dg-border bg-dg-card"
     >
-      <div className="flex items-center justify-between border-b border-[#30363D] px-5 py-4">
+      <div className="flex items-center justify-between border-b border-dg-border px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-sm font-semibold text-[#F0F6FC]">
+          <h2 className="text-sm font-semibold text-dg-text">
             Today&apos;s Tasks
           </h2>
-          <span className="rounded-full border border-[#30363D] bg-[#0D1117] px-2 py-0.5 font-mono text-[11px] text-[#8B949E]">
+          <span className="rounded-full border border-dg-border bg-dg-elevated px-2 py-0.5 font-mono text-[11px] text-dg-muted">
             {pendingSorted.length} pending
           </span>
         </div>
 
         <Link
           to="/tasks"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-1.5 text-xs font-medium text-[#F0F6FC] transition-colors hover:border-[#484F58] hover:bg-[#111820]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-elevated px-3 py-1.5 text-xs font-medium text-dg-text transition-colors hover:bg-dg-hover"
         >
           <span>View All</span>
-          <ArrowRight className="h-3.5 w-3.5 text-[#8B949E]" />
+          <ArrowRight className="h-3.5 w-3.5 text-dg-muted" />
         </Link>
       </div>
 
-      <div className="divide-y divide-[#30363D]/70">
+      <div className="divide-y divide-dg-border/70">
         {previewTasks.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-[#8B949E]">
+          <div className="px-5 py-8 text-center text-xs text-dg-muted">
             {normalizedQuery
               ? `No tasks match "${searchQuery}".`
               : 'All caught up! Add a new task from My Tasks.'}
@@ -75,7 +74,7 @@ export default function TaskPreview({ searchQuery = '' }) {
             return (
               <div
                 key={task.id}
-                className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-[#0D1117]/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-dg-hover/60 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <button
@@ -86,8 +85,8 @@ export default function TaskPreview({ searchQuery = '' }) {
                     }`}
                     className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors cursor-pointer ${
                       task.completed
-                        ? 'border-[#39D353] bg-[#26A641] text-[#0D1117]'
-                        : 'border-[#30363D] bg-[#0D1117] hover:border-[#39D353]'
+                        ? 'border-dg-emerald bg-dg-emerald text-dg-bg'
+                        : 'border-dg-border bg-dg-elevated hover:border-dg-emerald'
                     }`}
                   >
                     {task.completed && <Check className="h-3 w-3 stroke-[3]" />}
@@ -95,9 +94,7 @@ export default function TaskPreview({ searchQuery = '' }) {
 
                   <span
                     className={`truncate text-sm ${
-                      task.completed
-                        ? 'text-[#8B949E] line-through'
-                        : 'text-[#F0F6FC]'
+                      task.completed ? 'text-dg-muted line-through' : 'text-dg-text'
                     }`}
                   >
                     {task.title}
@@ -115,7 +112,7 @@ export default function TaskPreview({ searchQuery = '' }) {
 
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs whitespace-nowrap ${
-                      overdue ? 'text-[#F0F6FC]' : 'text-[#8B949E]'
+                      overdue ? 'text-dg-text' : 'text-dg-muted'
                     }`}
                   >
                     <Calendar className="h-3.5 w-3.5" />
@@ -131,10 +128,10 @@ export default function TaskPreview({ searchQuery = '' }) {
       </div>
 
       {totalTodayOrPending > 5 && (
-        <div className="border-t border-[#30363D]/70 px-5 py-2.5 text-right">
+        <div className="border-t border-dg-border/70 px-5 py-2.5 text-right">
           <Link
             to="/tasks"
-            className="text-xs font-medium text-[#8B949E] hover:text-[#39D353] transition-colors"
+            className="text-xs font-medium text-dg-muted hover:text-dg-emerald transition-colors"
           >
             +{totalTodayOrPending - 5} more in My Tasks
           </Link>

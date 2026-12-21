@@ -10,17 +10,17 @@ export default function ReminderToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 flex w-full max-w-sm items-start gap-3 rounded-xl border border-[#39D353]/50 bg-[#161B22] p-4 shadow-2xl"
+      className="fixed bottom-5 right-5 z-50 flex w-full max-w-sm items-start gap-3 rounded-xl border border-dg-emerald/50 bg-dg-card p-4 shadow-2xl"
     >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#26A641]/40 bg-[#26A641]/15 text-[#39D353]">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-dg-emerald/40 bg-dg-emerald/15 text-dg-emerald">
         <Bell className="h-4 w-4" />
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-[#39D353]">
+        <p className="text-xs font-semibold text-dg-emerald">
           Task Reminder · {activeReminder.priority}
         </p>
-        <p className="mt-0.5 truncate text-sm font-medium text-[#F0F6FC]">
+        <p className="mt-0.5 truncate text-sm font-medium text-dg-text">
           {activeReminder.title}
         </p>
 
@@ -28,7 +28,7 @@ export default function ReminderToast() {
           <button
             type="button"
             onClick={() => toggleTask(activeReminder.id)}
-            className="inline-flex items-center gap-1 rounded-md bg-[#26A641] px-2.5 py-1 text-[11px] font-semibold text-[#0D1117] hover:bg-[#39D353] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-md bg-dg-emerald px-2.5 py-1 text-[11px] font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
           >
             <Check className="h-3 w-3 stroke-[2.5]" />
             Complete
@@ -36,7 +36,7 @@ export default function ReminderToast() {
           <button
             type="button"
             onClick={dismissReminder}
-            className="rounded-md border border-[#30363D] bg-[#0D1117] px-2.5 py-1 text-[11px] font-medium text-[#8B949E] hover:text-[#F0F6FC] cursor-pointer"
+            className="rounded-md border border-dg-border bg-dg-elevated px-2.5 py-1 text-[11px] font-medium text-dg-muted hover:bg-dg-hover hover:text-dg-text cursor-pointer"
           >
             Dismiss
           </button>
@@ -47,7 +47,7 @@ export default function ReminderToast() {
         type="button"
         onClick={dismissReminder}
         aria-label="Dismiss reminder"
-        className="text-[#8B949E] hover:text-[#F0F6FC] cursor-pointer"
+        className="text-dg-muted hover:text-dg-text cursor-pointer"
       >
         <X className="h-4 w-4" />
       </button>

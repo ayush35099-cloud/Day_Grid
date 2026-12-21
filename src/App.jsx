@@ -29,7 +29,7 @@ export default function App() {
 
   return (
     <TaskProvider>
-      <div className="flex min-h-screen bg-[#0D1117] text-[#F0F6FC]">
+      <div className="flex min-h-screen bg-dg-bg text-dg-text">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}

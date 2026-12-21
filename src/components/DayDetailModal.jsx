@@ -27,23 +27,23 @@ export default function DayDetailModal({ day, onClose }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-[#30363D] bg-[#161B22] shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-dg-border bg-dg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#30363D] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-dg-border px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#30363D] bg-[#0D1117] text-[#39D353]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dg-border bg-dg-elevated text-dg-emerald">
               <Calendar className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="day-detail-title" className="text-sm font-semibold text-[#F0F6FC]">
+              <h2 id="day-detail-title" className="text-sm font-semibold text-dg-text">
                 {day.formattedDate}
               </h2>
-              <p className="text-xs text-[#8B949E]">
+              <p className="text-xs text-dg-muted">
                 {day.completedTasks} {day.completedTasks === 1 ? 'task' : 'tasks'} completed ·{' '}
                 {day.intensityLabel} · Score{' '}
-                <span className="font-mono text-[#39D353]">{day.score}/100</span>
+                <span className="font-mono text-dg-emerald">{day.score}/100</span>
               </p>
             </div>
           </div>
@@ -52,7 +52,7 @@ export default function DayDetailModal({ day, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close day details"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#8B949E] hover:bg-[#0D1117] hover:text-[#F0F6FC] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dg-muted hover:bg-dg-hover hover:text-dg-text cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -61,11 +61,11 @@ export default function DayDetailModal({ day, onClose }) {
         {/* Body */}
         <div className="max-h-[360px] overflow-y-auto p-5">
           {events.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#30363D] bg-[#0D1117]/60 px-4 py-10 text-center">
-              <p className="text-sm font-medium text-[#F0F6FC]">
+            <div className="rounded-lg border border-dashed border-dg-border bg-dg-elevated/60 px-4 py-10 text-center">
+              <p className="text-sm font-medium text-dg-text">
                 No tasks completed on this day
               </p>
-              <p className="mt-1 text-xs text-[#8B949E]">
+              <p className="mt-1 text-xs text-dg-muted">
                 Complete tasks on any day to light up your DayGrid activity history.
               </p>
             </div>
@@ -76,15 +76,15 @@ export default function DayDetailModal({ day, onClose }) {
                 return (
                   <li
                     key={evt.id}
-                    className="flex flex-col gap-2 rounded-lg border border-[#30363D] bg-[#0D1117] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-lg border border-dg-border bg-dg-elevated px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#39D353]" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-dg-emerald" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#F0F6FC]">
+                        <p className="truncate text-sm font-medium text-dg-text">
                           {evt.taskTitle}
                         </p>
-                        <p className="text-[11px] text-[#8B949E]">
+                        <p className="text-[11px] text-dg-muted">
                           {evt.category}
                         </p>
                       </div>
@@ -100,7 +100,7 @@ export default function DayDetailModal({ day, onClose }) {
                         {code} · {evt.priority}
                       </span>
 
-                      <span className="inline-flex items-center gap-1 text-xs text-[#8B949E] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-xs text-dg-muted whitespace-nowrap">
                         <Clock className="h-3 w-3" />
                         {formatTimeFromIso(evt.timestamp)}
                       </span>

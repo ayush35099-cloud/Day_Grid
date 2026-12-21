@@ -51,22 +51,22 @@ export default function Productivity() {
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Centered Header */}
       <div className="text-center sm:text-left">
-        <h2 className="text-xl font-semibold tracking-tight text-[#F0F6FC]">
+        <h2 className="text-xl font-semibold tracking-tight text-dg-text">
           Productivity Overview
         </h2>
-        <p className="mt-1 text-sm text-[#8B949E]">
+        <p className="mt-1 text-sm text-dg-muted">
           Daily completion activity across the calendar year and your consistency milestones.
         </p>
       </div>
 
-      {/* 1. Central Activity Heatmap with Year Selector */}
+      {/* Central Activity Heatmap with Year Selector */}
       <ContributionGraph
         selectedYear={activeYear}
         availableYears={availableYears}
         onSelectYear={setSelectedYear}
       />
 
-      {/* 2. Four Statistics Underneath the Heatmap */}
+      {/* Four Statistics Underneath the Heatmap */}
       <section
         aria-label="Productivity statistics"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -74,17 +74,17 @@ export default function Productivity() {
         {stats.map((item) => (
           <div
             key={item.label}
-            className="rounded-xl border border-[#30363D] bg-[#161B22] px-5 py-4"
+            className="rounded-xl border border-dg-border bg-dg-card px-5 py-4"
           >
-            <p className="text-xs font-medium text-[#8B949E]">{item.label}</p>
+            <p className="text-xs font-medium text-dg-muted">{item.label}</p>
             <p
               className={`mt-2 font-mono text-3xl font-semibold tracking-tight ${
-                item.highlight ? 'text-[#39D353]' : 'text-[#F0F6FC]'
+                item.highlight ? 'text-dg-emerald' : 'text-dg-text'
               }`}
             >
               {item.value}
             </p>
-            <p className="mt-1 text-xs text-[#8B949E]">{item.sub}</p>
+            <p className="mt-1 text-xs text-dg-muted">{item.sub}</p>
           </div>
         ))}
       </section>

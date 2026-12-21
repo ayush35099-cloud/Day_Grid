@@ -7,11 +7,11 @@ import { parseLocalDateKey, toLocalDateKey } from '../utils/dateUtils';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const LEVEL_DOTS = [
-  'bg-[#1D242E]',
-  'bg-[#0E4429]',
-  'bg-[#006D32]',
-  'bg-[#26A641]',
-  'bg-[#39D353]',
+  'bg-[#22332A]',
+  'bg-[#164B35]',
+  'bg-[#0F6B45]',
+  'bg-[#10B981]',
+  'bg-[#6EE7B7]',
 ];
 
 export default function Calendar() {
@@ -77,10 +77,10 @@ export default function Calendar() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[#F0F6FC]">
+          <h2 className="text-xl font-semibold tracking-tight text-dg-text">
             Calendar
           </h2>
-          <p className="mt-1 text-sm text-[#8B949E]">
+          <p className="mt-1 text-sm text-dg-muted">
             {monthName} live activity view.
           </p>
         </div>
@@ -90,7 +90,7 @@ export default function Calendar() {
             type="button"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#30363D] bg-[#161B22] text-[#F0F6FC] hover:border-[#39D353] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dg-border bg-dg-card text-dg-text hover:bg-dg-hover hover:border-dg-emerald cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -101,8 +101,8 @@ export default function Calendar() {
             disabled={isCurrentMonth}
             className={`rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${
               isCurrentMonth
-                ? 'border-[#39D353]/50 bg-[#26A641]/15 text-[#39D353]'
-                : 'border-[#30363D] bg-[#161B22] text-[#F0F6FC] hover:border-[#39D353] cursor-pointer'
+                ? 'border-dg-emerald/50 bg-dg-emerald/15 text-dg-emerald'
+                : 'border-dg-border bg-dg-card text-dg-text hover:bg-dg-hover hover:border-dg-emerald cursor-pointer'
             }`}
           >
             {monthName}
@@ -112,15 +112,15 @@ export default function Calendar() {
             type="button"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#30363D] bg-[#161B22] text-[#F0F6FC] hover:border-[#39D353] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-dg-border bg-dg-card text-dg-text hover:bg-dg-hover hover:border-dg-emerald cursor-pointer"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#30363D] bg-[#161B22] p-5">
-        <div className="mb-3 grid grid-cols-7 gap-2 text-center text-xs font-medium text-[#8B949E]">
+      <div className="rounded-xl border border-dg-border bg-dg-card p-5">
+        <div className="mb-3 grid grid-cols-7 gap-2 text-center text-xs font-medium text-dg-muted">
           {WEEKDAYS.map((day) => (
             <div key={day} className="py-1">
               {day}
@@ -141,14 +141,14 @@ export default function Calendar() {
                 key={day.dateKey}
                 className={`flex h-16 sm:h-20 flex-col justify-between rounded-lg border p-2 transition-colors ${
                   isToday
-                    ? 'border-[#39D353] bg-[#0D1117]'
-                    : 'border-[#30363D] bg-[#0D1117]/60 hover:border-[#484F58]'
+                    ? 'border-dg-emerald bg-dg-elevated'
+                    : 'border-dg-border bg-dg-elevated/60 hover:bg-dg-hover'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span
                     className={`font-mono text-xs ${
-                      isToday ? 'font-semibold text-[#39D353]' : 'text-[#F0F6FC]'
+                      isToday ? 'font-semibold text-dg-emerald' : 'text-dg-text'
                     }`}
                   >
                     {day.dayOfMonth}
@@ -159,7 +159,7 @@ export default function Calendar() {
                   />
                 </div>
 
-                <span className="truncate text-[11px] text-[#8B949E]">
+                <span className="truncate text-[11px] text-dg-muted">
                   {day.completedTasks > 0
                     ? `${day.completedTasks} done`
                     : 'No tasks'}

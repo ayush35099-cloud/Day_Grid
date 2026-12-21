@@ -12,19 +12,19 @@ export default function ConfirmDeleteModal({ task, onCancel, onConfirm }) {
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-[#30363D] bg-[#161B22] p-5 shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-dg-border bg-dg-card p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#30363D] bg-[#0D1117] text-[#F0F6FC]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dg-border bg-dg-elevated text-dg-text">
               <AlertTriangle className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="delete-modal-title" className="text-sm font-semibold text-[#F0F6FC]">
+              <h2 id="delete-modal-title" className="text-sm font-semibold text-dg-text">
                 Delete Task
               </h2>
-              <p className="text-xs text-[#8B949E]">
+              <p className="text-xs text-dg-muted">
                 This action cannot be undone.
               </p>
             </div>
@@ -34,13 +34,13 @@ export default function ConfirmDeleteModal({ task, onCancel, onConfirm }) {
             type="button"
             onClick={onCancel}
             aria-label="Close confirmation"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8B949E] hover:bg-[#0D1117] hover:text-[#F0F6FC] cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-dg-muted hover:bg-dg-hover hover:text-dg-text cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="mt-4 rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2.5 text-xs text-[#F0F6FC]">
+        <p className="mt-4 rounded-lg border border-dg-border bg-dg-elevated px-3 py-2.5 text-xs text-dg-text">
           Are you sure you want to delete <span className="font-semibold">&ldquo;{task.title}&rdquo;</span>?
         </p>
 
@@ -48,14 +48,14 @@ export default function ConfirmDeleteModal({ task, onCancel, onConfirm }) {
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-[#30363D] bg-[#0D1117] px-3.5 py-2 text-xs font-medium text-[#F0F6FC] transition-colors hover:border-[#484F58] cursor-pointer"
+            className="rounded-lg border border-dg-border bg-dg-elevated px-3.5 py-2 text-xs font-medium text-dg-text transition-colors hover:bg-dg-hover cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => onConfirm(task.id)}
-            className="rounded-lg border border-[#F0F6FC]/40 bg-[#F0F6FC] px-3.5 py-2 text-xs font-semibold text-[#0D1117] transition-colors hover:bg-[#FFFFFF] cursor-pointer"
+            className="rounded-lg border border-dg-border bg-dg-text px-3.5 py-2 text-xs font-semibold text-dg-bg transition-colors hover:bg-white cursor-pointer"
           >
             Delete Task
           </button>

@@ -37,29 +37,29 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-[#111820] border-r border-[#30363D] transition-all duration-200 ease-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-dg-card border-r border-dg-border transition-all duration-200 ease-out lg:static lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'lg:w-[68px]' : 'w-60'}`}
       >
         {/* Brand header */}
         <div
-          className={`flex h-16 items-center border-b border-[#30363D] px-4 ${
+          className={`flex h-16 items-center border-b border-dg-border px-4 ${
             collapsed ? 'lg:justify-center lg:px-2' : 'justify-between'
           }`}
         >
           <div className="flex items-center gap-2.5 overflow-hidden">
             {/* Original DayGrid 2x2 grid mark */}
             <div
-              className="grid h-8 w-8 shrink-0 grid-cols-2 gap-1 rounded-lg bg-[#161B22] p-1.5 border border-[#30363D]"
+              className="grid h-8 w-8 shrink-0 grid-cols-2 gap-1 rounded-lg bg-dg-elevated p-1.5 border border-dg-border"
               aria-hidden="true"
             >
-              <span className="rounded-[2px] bg-[#26A641]" />
-              <span className="rounded-[2px] bg-[#39D353]" />
-              <span className="rounded-[2px] bg-[#0E4429]" />
-              <span className="rounded-[2px] bg-[#26A641]" />
+              <span className="rounded-[2px] bg-dg-emerald" />
+              <span className="rounded-[2px] bg-dg-emerald-soft" />
+              <span className="rounded-[2px] bg-[#164B35]" />
+              <span className="rounded-[2px] bg-dg-emerald" />
             </div>
             {!collapsed && (
-              <span className="text-[15px] font-semibold tracking-tight text-[#F0F6FC] whitespace-nowrap">
+              <span className="text-[15px] font-semibold tracking-tight text-dg-text whitespace-nowrap">
                 DayGrid
               </span>
             )}
@@ -70,7 +70,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8B949E] hover:bg-[#161B22] hover:text-[#F0F6FC] transition-colors cursor-pointer"
+              className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-md text-dg-muted hover:bg-dg-hover hover:text-dg-text transition-colors cursor-pointer"
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
             >
@@ -82,7 +82,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-md text-[#8B949E] hover:bg-[#161B22] hover:text-[#F0F6FC]"
+            className="inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-md text-dg-muted hover:bg-dg-hover hover:text-dg-text"
             aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
@@ -95,7 +95,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#8B949E] hover:bg-[#161B22] hover:text-[#F0F6FC] transition-colors cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-dg-muted hover:bg-dg-hover hover:text-dg-text transition-colors cursor-pointer"
               title="Expand sidebar"
               aria-label="Expand sidebar"
             >
@@ -118,8 +118,8 @@ export default function Sidebar({
                   collapsed ? 'lg:justify-center lg:px-2' : ''
                 } ${
                   isActive
-                    ? 'bg-[#161B22] text-[#F0F6FC] border border-[#30363D]'
-                    : 'text-[#8B949E] border border-transparent hover:bg-[#161B22]/60 hover:text-[#F0F6FC]'
+                    ? 'bg-dg-elevated text-dg-text border border-dg-border'
+                    : 'text-dg-muted border border-transparent hover:bg-dg-hover hover:text-dg-text'
                 }`
               }
             >
@@ -128,8 +128,8 @@ export default function Sidebar({
                   <Icon
                     className={`h-4 w-4 shrink-0 transition-colors ${
                       isActive
-                        ? 'text-[#39D353]'
-                        : 'text-[#8B949E] group-hover:text-[#F0F6FC]'
+                        ? 'text-dg-emerald'
+                        : 'text-dg-muted group-hover:text-dg-text'
                     }`}
                   />
                   <span className={collapsed ? 'lg:hidden' : ''}>{label}</span>
@@ -140,20 +140,20 @@ export default function Sidebar({
         </nav>
 
         {/* User profile footer */}
-        <div className="border-t border-[#30363D] p-3">
+        <div className="border-t border-dg-border p-3">
           <div
             className={`flex items-center gap-3 rounded-lg px-2 py-1.5 ${
               collapsed ? 'lg:justify-center lg:px-0' : ''
             }`}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#161B22] border border-[#30363D] text-xs font-semibold text-[#F0F6FC]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-dg-elevated border border-dg-border text-xs font-semibold text-dg-text">
               {userProfile.initials}
             </div>
             <div className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
-              <p className="truncate text-sm font-medium text-[#F0F6FC]">
+              <p className="truncate text-sm font-medium text-dg-text">
                 {userProfile.name}
               </p>
-              <p className="truncate text-xs text-[#8B949E]">
+              <p className="truncate text-xs text-dg-muted">
                 {userProfile.role}
               </p>
             </div>

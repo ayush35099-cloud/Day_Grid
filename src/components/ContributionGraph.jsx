@@ -4,11 +4,11 @@ import { buildYearGrid } from '../utils/productivityUtils';
 import DayDetailModal from './DayDetailModal';
 
 const LEVEL_COLORS = [
-  'bg-[#1D242E] border-[#30363D]/60', // Level 0: 0 tasks (no green)
-  'bg-[#0E4429] border-[#0E4429]',    // Level 1: 1 task
-  'bg-[#006D32] border-[#006D32]',    // Level 2: 2-3 tasks
-  'bg-[#26A641] border-[#26A641]',    // Level 3: 4-5 tasks
-  'bg-[#39D353] border-[#39D353]',    // Level 4: 6+ tasks
+  'bg-[#22332A] border-[#34463B]/70', // Level 0: 0 tasks
+  'bg-[#164B35] border-[#164B35]',    // Level 1: 1 task
+  'bg-[#0F6B45] border-[#0F6B45]',    // Level 2: 2-3 tasks
+  'bg-[#10B981] border-[#10B981]',    // Level 3: 4-5 tasks
+  'bg-[#6EE7B7] border-[#6EE7B7]',    // Level 4: 6+ tasks
 ];
 
 const WEEKDAY_LABELS = [
@@ -58,19 +58,19 @@ export default function ContributionGraph({
   return (
     <section
       aria-label="Productivity activity calendar"
-      className="rounded-xl border border-[#30363D] bg-[#161B22] p-5"
+      className="rounded-xl border border-dg-border bg-dg-card p-5"
     >
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#F0F6FC]">
+          <h2 className="text-sm font-semibold text-dg-text">
             {isYearMode
               ? `${totalCompleted.toLocaleString()} ${
                   totalCompleted === 1 ? 'task' : 'tasks'
                 } completed in ${selectedYear}`
               : 'Productivity Activity'}
           </h2>
-          <p className="text-xs text-[#8B949E]">
+          <p className="text-xs text-dg-muted">
             {isYearMode
               ? `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} in ${selectedYear}`
               : `${totalCompleted.toLocaleString()} ${
@@ -93,8 +93,8 @@ export default function ContributionGraph({
                   onClick={() => onSelectYear?.(yr)}
                   className={`rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#26A641] text-[#0D1117]'
-                      : 'border border-[#30363D] bg-[#0D1117] text-[#8B949E] hover:text-[#F0F6FC]'
+                      ? 'bg-dg-emerald text-dg-bg'
+                      : 'border border-dg-border bg-dg-elevated text-dg-muted hover:bg-dg-hover hover:text-dg-text'
                   }`}
                 >
                   {yr}
@@ -103,7 +103,7 @@ export default function ContributionGraph({
             })}
           </div>
         ) : (
-          <span className="text-xs font-mono text-[#8B949E]">
+          <span className="text-xs font-mono text-dg-muted">
             365-day grid
           </span>
         )}
@@ -117,7 +117,7 @@ export default function ContributionGraph({
             {monthLabels.map((m) => (
               <span
                 key={`${m.label}-${m.weekIndex}`}
-                className="absolute top-0 text-[11px] text-[#8B949E]"
+                className="absolute top-0 text-[11px] text-dg-muted"
                 style={{ left: `${m.weekIndex * 15}px` }}
               >
                 {m.label}
@@ -131,7 +131,7 @@ export default function ContributionGraph({
               {WEEKDAY_LABELS.map((item) => (
                 <span
                   key={item.label}
-                  className="absolute left-0 text-[11px] leading-[12px] text-[#8B949E]"
+                  className="absolute left-0 text-[11px] leading-[12px] text-dg-muted"
                   style={{ top: `${item.row * 15}px` }}
                 >
                   {item.label}
@@ -164,7 +164,7 @@ export default function ContributionGraph({
                         onFocus={(e) => handleCellEnter(e, day)}
                         onBlur={handleCellLeave}
                         aria-label={`${day.formattedDate}: ${day.completedTasks} tasks completed, ${day.intensityLabel}, score ${day.score}`}
-                        className={`h-[12px] w-[12px] cursor-pointer rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:ring-1 hover:ring-[#F0F6FC]/60 focus:outline-none focus:ring-1 focus:ring-[#39D353] ${
+                        className={`h-[12px] w-[12px] cursor-pointer rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:ring-1 hover:ring-dg-text/60 focus:outline-none focus:ring-1 focus:ring-dg-emerald ${
                           LEVEL_COLORS[day.level]
                         }`}
                       />
@@ -178,12 +178,12 @@ export default function ContributionGraph({
       </div>
 
       {/* Footer Legend */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#30363D]/60 pt-3">
-        <span className="text-xs text-[#8B949E]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-dg-border/70 pt-3">
+        <span className="text-xs text-dg-muted">
           Click any square to inspect completed tasks for that day
         </span>
 
-        <div className="flex items-center gap-1.5 text-xs text-[#8B949E]">
+        <div className="flex items-center gap-1.5 text-xs text-dg-muted">
           <span>Less</span>
           {LEVEL_COLORS.map((colorClass, idx) => (
             <span
@@ -200,28 +200,28 @@ export default function ContributionGraph({
       {tooltip && (
         <div
           role="tooltip"
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-xs shadow-xl"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-xs shadow-xl"
           style={{
             left: `${tooltip.x}px`,
             top: `${tooltip.y - 8}px`,
           }}
         >
-          <p className="font-medium text-[#F0F6FC]">
+          <p className="font-medium text-dg-text">
             {tooltip.day.formattedDate}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[#8B949E]">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-dg-muted">
             <span>
-              <strong className="font-mono text-[#F0F6FC]">
+              <strong className="font-mono text-dg-text">
                 {tooltip.day.completedTasks}
               </strong>{' '}
               {tooltip.day.completedTasks === 1 ? 'task' : 'tasks'}
             </span>
-            <span className="text-[#30363D]">•</span>
+            <span className="text-dg-border">•</span>
             <span>{tooltip.day.intensityLabel}</span>
-            <span className="text-[#30363D]">•</span>
+            <span className="text-dg-border">•</span>
             <span>
               Score:{' '}
-              <strong className="font-mono text-[#39D353]">
+              <strong className="font-mono text-dg-emerald">
                 {tooltip.day.score}
               </strong>
               /100

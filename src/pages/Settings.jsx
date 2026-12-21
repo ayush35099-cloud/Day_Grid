@@ -45,92 +45,92 @@ export default function Settings() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-[#F0F6FC]">
+        <h2 className="text-xl font-semibold tracking-tight text-dg-text">
           Settings
         </h2>
-        <p className="mt-1 text-sm text-[#8B949E]">
+        <p className="mt-1 text-sm text-dg-muted">
           Account preferences, productivity targets, and Smart Accountability Alarm.
         </p>
       </div>
 
       {/* Profile section */}
-      <section className="rounded-xl border border-[#30363D] bg-[#161B22] p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-[#F0F6FC]">Profile</h3>
+      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-4">
+        <h3 className="text-sm font-semibold text-dg-text">Profile</h3>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-[#8B949E]">
+            <label className="block text-xs font-medium text-dg-muted">
               Full Name
             </label>
             <input
               type="text"
               readOnly
               value={userProfile.name}
-              className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none"
+              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#8B949E]">
+            <label className="block text-xs font-medium text-dg-muted">
               Email Address
             </label>
             <input
               type="email"
               readOnly
               value={userProfile.email}
-              className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none"
+              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#8B949E]">
+            <label className="block text-xs font-medium text-dg-muted">
               Role
             </label>
             <input
               type="text"
               readOnly
               value={userProfile.role}
-              className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none"
+              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#8B949E]">
+            <label className="block text-xs font-medium text-dg-muted">
               Timezone
             </label>
             <input
               type="text"
               readOnly
               value={userProfile.timezone}
-              className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none"
+              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
             />
           </div>
         </div>
       </section>
 
       {/* Smart Accountability Alarm */}
-      <section className="rounded-xl border border-[#30363D] bg-[#161B22] p-5 space-y-4">
+      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#F0F6FC]">
+            <h3 className="text-sm font-semibold text-dg-text">
               Smart Accountability Alarm
             </h3>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-xs text-dg-muted">
               Rolling 7-day missed-task escalation ({recentMissedCount} missed in last 7 days)
             </p>
           </div>
-          <span className="rounded-md border border-[#30363D] bg-[#0D1117] px-2.5 py-1 font-mono text-[11px] text-[#39D353]">
+          <span className="rounded-md border border-dg-border bg-dg-elevated px-2.5 py-1 font-mono text-[11px] text-dg-emerald">
             Local MP3 Audio
           </span>
         </div>
 
         {/* Enable alerts */}
-        <div className="flex items-center justify-between border-t border-[#30363D]/60 pt-4">
+        <div className="flex items-center justify-between border-t border-dg-border/70 pt-4">
           <div>
-            <p className="text-sm font-medium text-[#F0F6FC]">
+            <p className="text-sm font-medium text-dg-text">
               Enable Accountability Alerts
             </p>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-xs text-dg-muted">
               Detect overdue incomplete tasks after their due date passes
             </p>
           </div>
@@ -143,12 +143,12 @@ export default function Settings() {
             }
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
               accountabilitySettings.enabled
-                ? 'border-[#39D353] bg-[#26A641]'
-                : 'border-[#30363D] bg-[#0D1117]'
+                ? 'border-dg-emerald bg-dg-emerald'
+                : 'border-dg-border bg-dg-elevated'
             }`}
           >
             <span
-              className={`inline-block h-4.5 w-4.5 translate-y-0.5 rounded-full bg-[#F0F6FC] transition-transform ${
+              className={`inline-block h-4.5 w-4.5 translate-y-0.5 rounded-full bg-dg-text transition-transform ${
                 accountabilitySettings.enabled ? 'translate-x-5.5' : 'translate-x-0.5'
               }`}
             />
@@ -156,12 +156,12 @@ export default function Settings() {
         </div>
 
         {/* Enable sound */}
-        <div className="flex items-center justify-between border-t border-[#30363D]/60 pt-4">
+        <div className="flex items-center justify-between border-t border-dg-border/70 pt-4">
           <div>
-            <p className="text-sm font-medium text-[#F0F6FC]">
+            <p className="text-sm font-medium text-dg-text">
               Enable Alarm Sound
             </p>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-xs text-dg-muted">
               Play warning chime on 2nd miss and repeating ringtone on 3rd+ miss
             </p>
           </div>
@@ -176,12 +176,12 @@ export default function Settings() {
             }
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
               accountabilitySettings.soundEnabled
-                ? 'border-[#39D353] bg-[#26A641]'
-                : 'border-[#30363D] bg-[#0D1117]'
+                ? 'border-dg-emerald bg-dg-emerald'
+                : 'border-dg-border bg-dg-elevated'
             }`}
           >
             <span
-              className={`inline-block h-4.5 w-4.5 translate-y-0.5 rounded-full bg-[#F0F6FC] transition-transform ${
+              className={`inline-block h-4.5 w-4.5 translate-y-0.5 rounded-full bg-dg-text transition-transform ${
                 accountabilitySettings.soundEnabled ? 'translate-x-5.5' : 'translate-x-0.5'
               }`}
             />
@@ -189,17 +189,17 @@ export default function Settings() {
         </div>
 
         {/* Volume & Ringtone Previews */}
-        <div className="space-y-3 border-t border-[#30363D]/60 pt-4">
+        <div className="space-y-3 border-t border-dg-border/70 pt-4">
           <div>
             <div className="flex items-center justify-between">
               <label
                 htmlFor="alarm-volume"
-                className="flex items-center gap-1.5 text-sm font-medium text-[#F0F6FC]"
+                className="flex items-center gap-1.5 text-sm font-medium text-dg-text"
               >
-                <Volume2 className="h-4 w-4 text-[#8B949E]" />
+                <Volume2 className="h-4 w-4 text-dg-muted" />
                 Alarm Volume
               </label>
-              <span className="font-mono text-xs text-[#8B949E]">
+              <span className="font-mono text-xs text-dg-muted">
                 {Math.round(accountabilitySettings.volume * 100)}%
               </span>
             </div>
@@ -213,7 +213,7 @@ export default function Settings() {
               onChange={(e) =>
                 updateAccountabilitySettings({ volume: Number(e.target.value) })
               }
-              className="mt-2 w-full accent-[#39D353] cursor-pointer"
+              className="mt-2 w-full accent-dg-emerald cursor-pointer"
             />
           </div>
 
@@ -231,18 +231,18 @@ export default function Settings() {
                   onClick={() => handleTogglePreview(item.level)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'border-[#39D353] bg-[#26A641]/15 text-[#39D353]'
-                      : 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC] hover:border-[#39D353]'
+                      ? 'border-dg-emerald bg-dg-emerald/15 text-dg-emerald'
+                      : 'border-dg-border bg-dg-elevated text-dg-text hover:bg-dg-hover hover:border-dg-emerald'
                   }`}
                 >
                   {active ? (
                     <>
-                      <Square className="h-3.5 w-3.5 text-[#39D353]" />
+                      <Square className="h-3.5 w-3.5 text-dg-emerald" />
                       Stop Preview
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5 text-[#39D353]" />
+                      <Play className="h-3.5 w-3.5 text-dg-emerald" />
                       {item.label}
                     </>
                   )}
@@ -253,10 +253,10 @@ export default function Settings() {
         </div>
 
         {/* Snooze Duration */}
-        <div className="flex items-center justify-between border-t border-[#30363D]/60 pt-4">
+        <div className="flex items-center justify-between border-t border-dg-border/70 pt-4">
           <div>
-            <p className="text-sm font-medium text-[#F0F6FC]">Snooze Duration</p>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-sm font-medium text-dg-text">Snooze Duration</p>
+            <p className="text-xs text-dg-muted">
               Persists across browser reloads when snoozed
             </p>
           </div>
@@ -266,7 +266,7 @@ export default function Settings() {
             onChange={(e) =>
               updateAccountabilitySettings({ snoozeMinutes: Number(e.target.value) })
             }
-            className="rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-1.5 text-xs text-[#F0F6FC] outline-none focus:border-[#39D353]"
+            className="rounded-lg border border-dg-border bg-dg-elevated px-3 py-1.5 text-xs text-dg-text outline-none focus:border-dg-emerald"
           >
             <option value={5}>5 minutes</option>
             <option value={10}>10 minutes</option>
@@ -276,15 +276,15 @@ export default function Settings() {
         </div>
 
         {/* Browser Notification Permission */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#30363D]/60 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dg-border/70 pt-4">
           <div>
-            <p className="flex items-center gap-1.5 text-sm font-medium text-[#F0F6FC]">
-              <Bell className="h-4 w-4 text-[#8B949E]" />
+            <p className="flex items-center gap-1.5 text-sm font-medium text-dg-text">
+              <Bell className="h-4 w-4 text-dg-muted" />
               Desktop Notifications
             </p>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-xs text-dg-muted">
               Status:{' '}
-              <span className="font-mono text-[#F0F6FC]">{notifPermission}</span>
+              <span className="font-mono text-dg-text">{notifPermission}</span>
             </p>
           </div>
 
@@ -292,7 +292,7 @@ export default function Settings() {
             <button
               type="button"
               onClick={handleRequestNotification}
-              className="rounded-lg bg-[#26A641] px-3.5 py-1.5 text-xs font-semibold text-[#0D1117] hover:bg-[#39D353] cursor-pointer"
+              className="rounded-lg bg-dg-emerald px-3.5 py-1.5 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
             >
               Request Permission
             </button>
@@ -300,8 +300,8 @@ export default function Settings() {
         </div>
 
         {/* Escalation threshold reference */}
-        <div className="rounded-lg border border-[#30363D] bg-[#0D1117] p-3 text-xs text-[#8B949E] space-y-1">
-          <p className="font-semibold text-[#F0F6FC]">Escalation Thresholds (7-day window)</p>
+        <div className="rounded-lg border border-dg-border bg-dg-elevated p-3 text-xs text-dg-muted space-y-1">
+          <p className="font-semibold text-dg-text">Escalation Thresholds (7-day window)</p>
           <p>• 1st missed task: Gentle in-app reminder &amp; subtle notification</p>
           <p>• 2nd missed task: Stronger warning &amp; short chime</p>
           <p>• 3rd+ missed task: Smart Accountability Alarm &amp; repeating ringtone</p>
@@ -309,32 +309,32 @@ export default function Settings() {
       </section>
 
       {/* Productivity preferences */}
-      <section className="rounded-xl border border-[#30363D] bg-[#161B22] p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-[#F0F6FC]">
+      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-4">
+        <h3 className="text-sm font-semibold text-dg-text">
           Productivity Targets
         </h3>
 
-        <div className="flex items-center justify-between border-t border-[#30363D]/60 pt-4">
+        <div className="flex items-center justify-between border-t border-dg-border/70 pt-4">
           <div>
-            <p className="text-sm font-medium text-[#F0F6FC]">Daily Task Goal</p>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-sm font-medium text-dg-text">Daily Task Goal</p>
+            <p className="text-xs text-dg-muted">
               Minimum tasks required to maintain your green streak
             </p>
           </div>
-          <span className="rounded-lg border border-[#26A641]/40 bg-[#26A641]/10 px-3 py-1 font-mono text-xs font-medium text-[#39D353]">
+          <span className="rounded-lg border border-dg-emerald/40 bg-dg-emerald/10 px-3 py-1 font-mono text-xs font-medium text-dg-emerald">
             5 tasks / day
           </span>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#30363D]/60 pt-4">
+        <div className="flex items-center justify-between border-t border-dg-border/70 pt-4">
           <div>
-            <p className="text-sm font-medium text-[#F0F6FC]">Interface Theme</p>
-            <p className="text-xs text-[#8B949E]">
-              DayGrid Dark Mode palette
+            <p className="text-sm font-medium text-dg-text">Interface Theme</p>
+            <p className="text-xs text-dg-muted">
+              DayGrid Charcoal + Emerald palette
             </p>
           </div>
-          <span className="rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-1 text-xs text-[#8B949E]">
-            Dark (#0D1117)
+          <span className="rounded-lg border border-dg-border bg-dg-elevated px-3 py-1 text-xs text-dg-muted">
+            Charcoal (#101714)
           </span>
         </div>
       </section>

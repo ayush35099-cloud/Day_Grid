@@ -8,10 +8,10 @@ import {
 } from '../utils/taskUtils';
 
 export const PRIORITY_BADGE_STYLES = {
-  Urgent: 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC]',
-  High: 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC]',
-  Medium: 'border-[#30363D] bg-[#0D1117] text-[#8B949E]',
-  Low: 'border-[#30363D] bg-[#0D1117] text-[#8B949E]',
+  Urgent: 'border-dg-border bg-dg-elevated text-dg-text',
+  High: 'border-dg-border bg-dg-elevated text-dg-text',
+  Medium: 'border-dg-border bg-dg-elevated text-dg-muted',
+  Low: 'border-dg-border bg-dg-elevated text-dg-muted',
 };
 
 export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
@@ -23,7 +23,7 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
     task.completionHistory.some((h) => h.action === 'reopened');
 
   return (
-    <div className="group flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#0D1117]/40 sm:flex-row sm:items-start sm:justify-between">
+    <div className="group flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-dg-hover/60 sm:flex-row sm:items-start sm:justify-between">
       {/* Left: Checkbox + Content */}
       <div className="flex items-start gap-3 min-w-0 flex-1">
         <button
@@ -37,8 +37,8 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
           title={task.completed ? 'Reopen task' : 'Complete task'}
           className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors cursor-pointer ${
             task.completed
-              ? 'border-[#39D353] bg-[#26A641] text-[#0D1117]'
-              : 'border-[#30363D] bg-[#0D1117] hover:border-[#39D353]'
+              ? 'border-dg-emerald bg-dg-emerald text-dg-bg'
+              : 'border-dg-border bg-dg-elevated hover:border-dg-emerald'
           }`}
         >
           {task.completed && <Check className="h-3 w-3 stroke-[3]" />}
@@ -48,14 +48,14 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`text-sm font-medium break-words ${
-                task.completed ? 'text-[#8B949E] line-through' : 'text-[#F0F6FC]'
+                task.completed ? 'text-dg-muted line-through' : 'text-dg-text'
               }`}
             >
               {task.title}
             </span>
 
             {hasReopenHistory && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-[#30363D] bg-[#0D1117] px-1.5 py-0.5 text-[10px] text-[#8B949E]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-dg-border bg-dg-elevated px-1.5 py-0.5 text-[10px] text-dg-muted">
                 <RotateCcw className="h-2.5 w-2.5" />
                 Reopened
               </span>
@@ -63,29 +63,26 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
           </div>
 
           {task.description && (
-            <p className="mt-1 text-xs text-[#8B949E] line-clamp-2">
+            <p className="mt-1 text-xs text-dg-muted line-clamp-2">
               {task.description}
             </p>
           )}
 
           {/* Meta row: Category + Tags + Completion timestamp */}
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="rounded-md border border-[#30363D] bg-[#0D1117] px-2 py-0.5 text-[11px] font-medium text-[#8B949E]">
+            <span className="rounded-md border border-dg-border bg-dg-elevated px-2 py-0.5 text-[11px] font-medium text-dg-muted">
               {task.category}
             </span>
 
             {Array.isArray(task.tags) &&
               task.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="text-[11px] text-[#8B949E]"
-                >
+                <span key={tag} className="text-[11px] text-dg-muted">
                   #{tag}
                 </span>
               ))}
 
             {task.completed && task.completedAt && (
-              <span className="text-[11px] text-[#39D353]">
+              <span className="text-[11px] text-dg-emerald-soft">
                 Completed {formatTimestamp(task.completedAt)}
               </span>
             )}
@@ -94,8 +91,8 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
               <span
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] ${
                   task.notificationStatus === 'scheduled'
-                    ? 'border-[#26A641]/35 bg-[#26A641]/10 text-[#39D353]'
-                    : 'border-[#30363D] bg-[#0D1117] text-[#8B949E]'
+                    ? 'border-dg-emerald/40 bg-dg-emerald/10 text-dg-emerald-soft'
+                    : 'border-dg-border bg-dg-elevated text-dg-muted'
                 }`}
               >
                 <Bell className="h-3 w-3" />
@@ -121,12 +118,14 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
         <span
           className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs whitespace-nowrap ${
             overdue
-              ? 'border border-[#F0F6FC]/30 bg-[#0D1117] text-[#F0F6FC]'
-              : 'text-[#8B949E]'
+              ? 'border border-dg-border bg-dg-elevated text-dg-text'
+              : 'text-dg-muted'
           }`}
         >
           <Calendar className="h-3.5 w-3.5" />
-          {overdue ? `Overdue · ${formatDueDateLabel(task.dueDate)}` : formatDueDateLabel(task.dueDate)}
+          {overdue
+            ? `Overdue · ${formatDueDateLabel(task.dueDate)}`
+            : formatDueDateLabel(task.dueDate)}
         </span>
 
         <div className="flex items-center gap-1">
@@ -135,7 +134,7 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
             onClick={() => onEdit(task)}
             aria-label={`Edit "${task.title}"`}
             title="Edit task"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#8B949E] transition-colors hover:border-[#30363D] hover:bg-[#0D1117] hover:text-[#F0F6FC] cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-dg-muted transition-colors hover:border-dg-border hover:bg-dg-hover hover:text-dg-text cursor-pointer"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -145,7 +144,7 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
             onClick={() => onDelete(task)}
             aria-label={`Delete "${task.title}"`}
             title="Delete task"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#8B949E] transition-colors hover:border-[#30363D] hover:bg-[#0D1117] hover:text-[#F0F6FC] cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-dg-muted transition-colors hover:border-dg-border hover:bg-dg-hover hover:text-dg-text cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

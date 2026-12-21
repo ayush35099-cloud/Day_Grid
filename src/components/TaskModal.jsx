@@ -152,16 +152,16 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-[#30363D] bg-[#161B22] shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-dg-border bg-dg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#30363D] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-dg-border px-5 py-4">
           <div>
-            <h2 id="task-modal-title" className="text-base font-semibold text-[#F0F6FC]">
+            <h2 id="task-modal-title" className="text-base font-semibold text-dg-text">
               {isEditing ? 'Edit Task' : 'Add New Task'}
             </h2>
-            <p className="text-xs text-[#8B949E]">
+            <p className="text-xs text-dg-muted">
               {isEditing
                 ? 'Update task details, priority, or schedule.'
                 : 'Create a task with priority and due date.'}
@@ -171,7 +171,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#8B949E] hover:bg-[#0D1117] hover:text-[#F0F6FC] transition-colors cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dg-muted hover:bg-dg-hover hover:text-dg-text transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -181,8 +181,8 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
         <form onSubmit={handleSubmit} noValidate className="space-y-4 p-5">
           {/* Title */}
           <div>
-            <label htmlFor="task-title" className="block text-xs font-medium text-[#F0F6FC]">
-              Task Title <span className="text-[#39D353]">*</span>
+            <label htmlFor="task-title" className="block text-xs font-medium text-dg-text">
+              Task Title <span className="text-dg-emerald">*</span>
             </label>
             <input
               id="task-title"
@@ -194,14 +194,14 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                 if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }));
               }}
               placeholder="e.g. Ship authentication unit tests"
-              className={`mt-1.5 w-full rounded-lg border bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] placeholder-[#8B949E] outline-none transition-colors ${
+              className={`mt-1.5 w-full rounded-lg border bg-dg-elevated px-3 py-2 text-sm text-dg-text placeholder-dg-muted outline-none transition-colors ${
                 errors.title
-                  ? 'border-[#F0F6FC] focus:border-[#F0F6FC]'
-                  : 'border-[#30363D] focus:border-[#39D353]'
+                  ? 'border-dg-text focus:border-dg-text'
+                  : 'border-dg-border focus:border-dg-emerald'
               }`}
             />
             {errors.title && (
-              <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
+              <p className="mt-1 text-xs text-dg-text" role="alert">
                 {errors.title}
               </p>
             )}
@@ -209,8 +209,8 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
 
           {/* Description */}
           <div>
-            <label htmlFor="task-description" className="block text-xs font-medium text-[#F0F6FC]">
-              Description <span className="text-[#8B949E] font-normal">(optional)</span>
+            <label htmlFor="task-description" className="block text-xs font-medium text-dg-text">
+              Description <span className="text-dg-muted font-normal">(optional)</span>
             </label>
             <textarea
               id="task-description"
@@ -222,10 +222,10 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                   setErrors((prev) => ({ ...prev, description: undefined }));
               }}
               placeholder="Add context, acceptance criteria, or links..."
-              className="mt-1.5 w-full resize-none rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] placeholder-[#8B949E] outline-none transition-colors focus:border-[#39D353]"
+              className="mt-1.5 w-full resize-none rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text placeholder-dg-muted outline-none transition-colors focus:border-dg-emerald"
             />
             {errors.description && (
-              <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
+              <p className="mt-1 text-xs text-dg-text" role="alert">
                 {errors.description}
               </p>
             )}
@@ -234,14 +234,14 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
           {/* Priority, Category, Due Date */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="task-priority" className="block text-xs font-medium text-[#F0F6FC]">
+              <label htmlFor="task-priority" className="block text-xs font-medium text-dg-text">
                 Priority
               </label>
               <select
                 id="task-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353]"
+                className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none transition-colors focus:border-dg-emerald"
               >
                 {PRIORITIES.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -252,14 +252,14 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
             </div>
 
             <div>
-              <label htmlFor="task-category" className="block text-xs font-medium text-[#F0F6FC]">
+              <label htmlFor="task-category" className="block text-xs font-medium text-dg-text">
                 Category
               </label>
               <select
                 id="task-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353]"
+                className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none transition-colors focus:border-dg-emerald"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -270,7 +270,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
             </div>
 
             <div>
-              <label htmlFor="task-due-date" className="block text-xs font-medium text-[#F0F6FC]">
+              <label htmlFor="task-due-date" className="block text-xs font-medium text-dg-text">
                 Due Date
               </label>
               <input
@@ -281,10 +281,10 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                   setDueDate(e.target.value);
                   if (errors.dueDate) setErrors((prev) => ({ ...prev, dueDate: undefined }));
                 }}
-                className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353] scheme-dark"
+                className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none transition-colors focus:border-dg-emerald scheme-dark"
               />
               {errors.dueDate && (
-                <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
+                <p className="mt-1 text-xs text-dg-text" role="alert">
                   {errors.dueDate}
                 </p>
               )}
@@ -294,9 +294,9 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
           {/* Optional Reminder */}
           <div>
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-[#F0F6FC]">
-                <Bell className="h-3.5 w-3.5 text-[#8B949E]" />
-                Reminder <span className="text-[#8B949E] font-normal">(optional)</span>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-dg-text">
+                <Bell className="h-3.5 w-3.5 text-dg-muted" />
+                Reminder <span className="text-dg-muted font-normal">(optional)</span>
               </label>
               {(reminderDate || reminderTime) && (
                 <button
@@ -306,7 +306,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                     setReminderTime('');
                     setErrors((prev) => ({ ...prev, reminder: undefined }));
                   }}
-                  className="text-[11px] text-[#8B949E] hover:text-[#F0F6FC] cursor-pointer"
+                  className="text-[11px] text-dg-muted hover:text-dg-text cursor-pointer"
                 >
                   Clear reminder
                 </button>
@@ -322,7 +322,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                   setReminderDate(e.target.value);
                   if (errors.reminder) setErrors((prev) => ({ ...prev, reminder: undefined }));
                 }}
-                className="w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353] scheme-dark"
+                className="w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none transition-colors focus:border-dg-emerald scheme-dark"
               />
               <input
                 aria-label="Reminder time"
@@ -332,12 +332,12 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                   setReminderTime(e.target.value);
                   if (errors.reminder) setErrors((prev) => ({ ...prev, reminder: undefined }));
                 }}
-                className="w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353] scheme-dark"
+                className="w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none transition-colors focus:border-dg-emerald scheme-dark"
               />
             </div>
 
             {errors.reminder && (
-              <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
+              <p className="mt-1 text-xs text-dg-text" role="alert">
                 {errors.reminder}
               </p>
             )}
@@ -345,22 +345,22 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
 
           {/* Optional Tags */}
           <div>
-            <label htmlFor="task-tags" className="block text-xs font-medium text-[#F0F6FC]">
-              Tags <span className="text-[#8B949E] font-normal">(optional, press Enter or comma)</span>
+            <label htmlFor="task-tags" className="block text-xs font-medium text-dg-text">
+              Tags <span className="text-dg-muted font-normal">(optional, press Enter or comma)</span>
             </label>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#30363D] bg-[#0D1117] px-2.5 py-2 focus-within:border-[#39D353]">
-              <Tag className="h-3.5 w-3.5 text-[#8B949E] shrink-0" />
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-dg-border bg-dg-elevated px-2.5 py-2 focus-within:border-dg-emerald">
+              <Tag className="h-3.5 w-3.5 text-dg-muted shrink-0" />
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#30363D] bg-[#161B22] px-2 py-0.5 text-xs text-[#F0F6FC]"
+                  className="inline-flex items-center gap-1 rounded-md border border-dg-border bg-dg-card px-2 py-0.5 text-xs text-dg-text"
                 >
                   #{tag}
                   <button
                     type="button"
                     onClick={() => removeTag(tag)}
                     aria-label={`Remove tag ${tag}`}
-                    className="text-[#8B949E] hover:text-[#F0F6FC] cursor-pointer"
+                    className="text-dg-muted hover:text-dg-text cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -373,23 +373,23 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleTagKeyDown}
                 placeholder={tags.length === 0 ? 'e.g. api, sprint-4' : 'Add tag...'}
-                className="min-w-[110px] flex-1 bg-transparent text-xs text-[#F0F6FC] placeholder-[#8B949E] outline-none"
+                className="min-w-[110px] flex-1 bg-transparent text-xs text-dg-text placeholder-dg-muted outline-none"
               />
             </div>
           </div>
 
           {/* Footer actions */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#30363D] pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-dg-border pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[#30363D] bg-[#0D1117] px-4 py-2 text-xs font-medium text-[#F0F6FC] transition-colors hover:border-[#484F58] hover:bg-[#111820] cursor-pointer"
+              className="rounded-lg border border-dg-border bg-dg-elevated px-4 py-2 text-xs font-medium text-dg-text transition-colors hover:bg-dg-hover cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#26A641] px-4 py-2 text-xs font-semibold text-[#0D1117] transition-colors hover:bg-[#39D353] cursor-pointer"
+              className="rounded-lg bg-dg-emerald px-4 py-2 text-xs font-semibold text-dg-bg transition-colors hover:bg-dg-emerald-soft cursor-pointer"
             >
               {isEditing ? 'Save Changes' : 'Create Task'}
             </button>
