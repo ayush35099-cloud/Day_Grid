@@ -111,7 +111,7 @@ export default function ContributionGraph({
 
       {/* Scrollable Graph Container */}
       <div className="mt-5 overflow-x-auto pb-2">
-        <div className="inline-block min-w-max">
+        <div className="mx-auto w-max min-w-max">
           {/* Month Labels Row */}
           <div className="relative mb-2 ml-8 h-4">
             {monthLabels.map((m) => (
