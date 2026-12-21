@@ -155,7 +155,7 @@ export default function Tasks({ searchQuery = '' }) {
           <p className="mt-1 text-sm text-[#8B949E]">
             Incomplete tasks are automatically ordered by priority (P0–P3) and nearest due date.
             {recentMissedCount > 0 && (
-              <span className="ml-2 inline-flex items-center rounded-md border border-[#F85149]/35 bg-[#F85149]/10 px-2 py-0.5 font-mono text-[11px] text-[#FF7B72]">
+              <span className="ml-2 inline-flex items-center rounded-md border border-[#30363D] bg-[#0D1117] px-2 py-0.5 font-mono text-[11px] text-[#F0F6FC]">
                 {recentMissedCount} missed (7d)
               </span>
             )}

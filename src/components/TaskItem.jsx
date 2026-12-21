@@ -8,9 +8,9 @@ import {
 } from '../utils/taskUtils';
 
 export const PRIORITY_BADGE_STYLES = {
-  Urgent: 'border-[#F85149]/40 bg-[#F85149]/15 text-[#FF7B72]',
-  High: 'border-[#D29922]/40 bg-[#D29922]/15 text-[#E3B341]',
-  Medium: 'border-[#388BFD]/35 bg-[#388BFD]/10 text-[#79C0FF]',
+  Urgent: 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC]',
+  High: 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC]',
+  Medium: 'border-[#30363D] bg-[#0D1117] text-[#8B949E]',
   Low: 'border-[#30363D] bg-[#0D1117] text-[#8B949E]',
 };
 
@@ -121,7 +121,7 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
         <span
           className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs whitespace-nowrap ${
             overdue
-              ? 'border border-[#F85149]/35 bg-[#F85149]/10 text-[#FF7B72]'
+              ? 'border border-[#F0F6FC]/30 bg-[#0D1117] text-[#F0F6FC]'
               : 'text-[#8B949E]'
           }`}
         >
@@ -145,7 +145,7 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
             onClick={() => onDelete(task)}
             aria-label={`Delete "${task.title}"`}
             title="Delete task"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#8B949E] transition-colors hover:border-[#F85149]/30 hover:bg-[#F85149]/10 hover:text-[#FF7B72] cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#8B949E] transition-colors hover:border-[#30363D] hover:bg-[#0D1117] hover:text-[#F0F6FC] cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

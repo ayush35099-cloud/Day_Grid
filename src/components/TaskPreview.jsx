@@ -115,7 +115,7 @@ export default function TaskPreview({ searchQuery = '' }) {
 
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs whitespace-nowrap ${
-                      overdue ? 'text-[#FF7B72]' : 'text-[#8B949E]'
+                      overdue ? 'text-[#F0F6FC]' : 'text-[#8B949E]'
                     }`}
                   >
                     <Calendar className="h-3.5 w-3.5" />

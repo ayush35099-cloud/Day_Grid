@@ -37,9 +37,9 @@ export default function AccountabilityAlarmPanel() {
   const isWarning = escalationLevel === 2;
 
   const borderClass = isAlarm
-    ? 'border-[#F85149]/60'
+    ? 'border-[#39D353]'
     : isWarning
-      ? 'border-[#D29922]/60'
+      ? 'border-[#39D353]/60'
       : 'border-[#30363D]';
 
   const badgeText = isAlarm
@@ -48,11 +48,7 @@ export default function AccountabilityAlarmPanel() {
       ? '2nd Missed Task · Warning'
       : 'Missed Task Reminder';
 
-  const badgeColor = isAlarm
-    ? 'text-[#FF7B72]'
-    : isWarning
-      ? 'text-[#E3B341]'
-      : 'text-[#39D353]';
+  const badgeColor = isAlarm || isWarning ? 'text-[#39D353]' : 'text-[#F0F6FC]';
 
   return (
     <aside
@@ -136,7 +132,7 @@ export default function AccountabilityAlarmPanel() {
             <button
               type="button"
               onClick={stopAccountabilityAlarm}
-              className="inline-flex items-center gap-1 rounded-md border border-[#F85149]/35 bg-[#F85149]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#FF7B72] hover:bg-[#F85149]/20 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#30363D] bg-[#0D1117] px-2.5 py-1.5 text-[11px] font-medium text-[#F0F6FC] hover:border-[#39D353] cursor-pointer"
             >
               <VolumeX className="h-3 w-3" />
               Stop Alarm

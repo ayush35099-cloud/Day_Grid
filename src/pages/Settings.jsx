@@ -231,13 +231,13 @@ export default function Settings() {
                   onClick={() => handleTogglePreview(item.level)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'border-[#F85149]/50 bg-[#F85149]/10 text-[#FF7B72]'
+                      ? 'border-[#39D353] bg-[#26A641]/15 text-[#39D353]'
                       : 'border-[#30363D] bg-[#0D1117] text-[#F0F6FC] hover:border-[#39D353]'
                   }`}
                 >
                   {active ? (
                     <>
-                      <Square className="h-3.5 w-3.5 text-[#FF7B72]" />
+                      <Square className="h-3.5 w-3.5 text-[#39D353]" />
                       Stop Preview
                     </>
                   ) : (

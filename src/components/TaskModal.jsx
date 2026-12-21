@@ -182,7 +182,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
           {/* Title */}
           <div>
             <label htmlFor="task-title" className="block text-xs font-medium text-[#F0F6FC]">
-              Task Title <span className="text-[#FF7B72]">*</span>
+              Task Title <span className="text-[#39D353]">*</span>
             </label>
             <input
               id="task-title"
@@ -196,12 +196,12 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
               placeholder="e.g. Ship authentication unit tests"
               className={`mt-1.5 w-full rounded-lg border bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] placeholder-[#8B949E] outline-none transition-colors ${
                 errors.title
-                  ? 'border-[#F85149] focus:border-[#F85149]'
+                  ? 'border-[#F0F6FC] focus:border-[#F0F6FC]'
                   : 'border-[#30363D] focus:border-[#39D353]'
               }`}
             />
             {errors.title && (
-              <p className="mt-1 text-xs text-[#FF7B72]" role="alert">
+              <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
                 {errors.title}
               </p>
             )}
@@ -225,7 +225,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
               className="mt-1.5 w-full resize-none rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] placeholder-[#8B949E] outline-none transition-colors focus:border-[#39D353]"
             />
             {errors.description && (
-              <p className="mt-1 text-xs text-[#FF7B72]" role="alert">
+              <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
                 {errors.description}
               </p>
             )}
@@ -284,7 +284,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
                 className="mt-1.5 w-full rounded-lg border border-[#30363D] bg-[#0D1117] px-3 py-2 text-sm text-[#F0F6FC] outline-none transition-colors focus:border-[#39D353] scheme-dark"
               />
               {errors.dueDate && (
-                <p className="mt-1 text-xs text-[#FF7B72]" role="alert">
+                <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
                   {errors.dueDate}
                 </p>
               )}
@@ -337,7 +337,7 @@ export default function TaskModal({ isOpen, onClose, onSubmit, initialTask = nul
             </div>
 
             {errors.reminder && (
-              <p className="mt-1 text-xs text-[#FF7B72]" role="alert">
+              <p className="mt-1 text-xs text-[#F0F6FC]" role="alert">
                 {errors.reminder}
               </p>
             )}

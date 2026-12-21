@@ -154,16 +154,18 @@ export function getAvailableYears(eventsByDate = {}, todayKey = toLocalDateKey()
 }
 
 /**
- * Builds a full Jan 1 – Dec 31 calendar grid for a specific year (all 12 months),
- * aligned to Sunday-Saturday week columns.
+ * Builds a calendar grid for a specific year, aligned to Sunday-Saturday week columns:
+ * - For the current year: generates dates only from Jan 1 up to todayKey (partial final week, no future cells).
+ * - For previous years: generates the complete Jan 1 – Dec 31 grid (365 or 366 days).
  */
 export function buildYearGrid(eventsByDate = {}, year, todayKey = toLocalDateKey()) {
-  const targetYear = Number(year) || Number(todayKey.slice(0, 4));
+  const currentYear = Number(todayKey.slice(0, 4));
+  const targetYear = Number(year) || currentYear;
   const startKey = `${targetYear}-01-01`;
   const endKey = `${targetYear}-12-31`;
+  const effectiveEndKey =
+    targetYear === currentYear && todayKey < endKey ? todayKey : endKey;
   const gridStartKey = getWeekStartKey(startKey);
-  const endObj = parseLocalDateKey(endKey);
-  const gridEndKey = addDaysToDateKey(endKey, 6 - endObj.getDay());
 
   const days = [];
   let cursorKey = gridStartKey;
@@ -171,16 +173,15 @@ export function buildYearGrid(eventsByDate = {}, year, todayKey = toLocalDateKey
   let activeDays = 0;
   let mostProductiveDay = null;
 
-  while (cursorKey && cursorKey <= gridEndKey) {
-    const isPadding = cursorKey < startKey || cursorKey > endKey;
-    const isFuture = !isPadding && cursorKey > todayKey;
+  while (cursorKey && cursorKey <= effectiveEndKey) {
+    const isPadding = cursorKey < startKey;
     const dateObj = parseLocalDateKey(cursorKey);
-    const dayEvents = !isPadding && !isFuture ? eventsByDate[cursorKey] || [] : [];
+    const dayEvents = !isPadding ? eventsByDate[cursorKey] || [] : [];
     const completedTasks = dayEvents.length;
-    const level = isPadding || isFuture ? 0 : getIntensityLevel(completedTasks);
-    const score = isPadding || isFuture ? 0 : computeDailyScore(completedTasks);
+    const level = isPadding ? 0 : getIntensityLevel(completedTasks);
+    const score = isPadding ? 0 : computeDailyScore(completedTasks);
 
-    if (!isPadding && !isFuture && completedTasks > 0) {
+    if (!isPadding && completedTasks > 0) {
       activeDays += 1;
       totalCompleted += completedTasks;
       if (
@@ -209,7 +210,6 @@ export function buildYearGrid(eventsByDate = {}, year, todayKey = toLocalDateKey
       intensityLabel: getIntensityLabel(level),
       events: dayEvents,
       isPadding,
-      isFuture,
     });
 
     cursorKey = addDaysToDateKey(cursorKey, 1);

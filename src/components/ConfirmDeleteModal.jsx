@@ -17,7 +17,7 @@ export default function ConfirmDeleteModal({ task, onCancel, onConfirm }) {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#F85149]/30 bg-[#F85149]/10 text-[#FF7B72]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#30363D] bg-[#0D1117] text-[#F0F6FC]">
               <AlertTriangle className="h-4 w-4" />
             </div>
             <div>
@@ -55,7 +55,7 @@ export default function ConfirmDeleteModal({ task, onCancel, onConfirm }) {
           <button
             type="button"
             onClick={() => onConfirm(task.id)}
-            className="rounded-lg border border-[#F85149]/50 bg-[#F85149]/15 px-3.5 py-2 text-xs font-semibold text-[#FF7B72] transition-colors hover:bg-[#F85149]/25 cursor-pointer"
+            className="rounded-lg border border-[#F0F6FC]/40 bg-[#F0F6FC] px-3.5 py-2 text-xs font-semibold text-[#0D1117] transition-colors hover:bg-[#FFFFFF] cursor-pointer"
           >
             Delete Task
           </button>

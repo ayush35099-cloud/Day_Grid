@@ -72,7 +72,7 @@ export default function ContributionGraph({
           </h2>
           <p className="text-xs text-[#8B949E]">
             {isYearMode
-              ? `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} across all 12 months`
+              ? `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} in ${selectedYear}`
               : `${totalCompleted.toLocaleString()} ${
                   totalCompleted === 1 ? 'task' : 'tasks'
                 } completed across ${activeDays} active ${
@@ -166,7 +166,7 @@ export default function ContributionGraph({
                         aria-label={`${day.formattedDate}: ${day.completedTasks} tasks completed, ${day.intensityLabel}, score ${day.score}`}
                         className={`h-[12px] w-[12px] cursor-pointer rounded-[2px] border transition-transform duration-75 hover:scale-125 hover:ring-1 hover:ring-[#F0F6FC]/60 focus:outline-none focus:ring-1 focus:ring-[#39D353] ${
                           LEVEL_COLORS[day.level]
-                        } ${day.isFuture ? 'opacity-40' : ''}`}
+                        }`}
                       />
                     );
                   })}

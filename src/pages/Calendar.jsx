@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTasks } from '../context/TaskContext';
 import { getIntensityLevel } from '../utils/productivityUtils';
 import { parseLocalDateKey, toLocalDateKey } from '../utils/dateUtils';
@@ -17,25 +19,48 @@ export default function Calendar() {
   const { eventsByDate, todayKey } = productivity;
 
   const todayObj = parseLocalDateKey(todayKey) || new Date();
-  const year = todayObj.getFullYear();
-  const month = todayObj.getMonth();
-  const monthName = todayObj.toLocaleDateString('en-US', {
+  const [viewYear, setViewYear] = useState(() => todayObj.getFullYear());
+  const [viewMonth, setViewMonth] = useState(() => todayObj.getMonth());
+
+  const viewDate = new Date(viewYear, viewMonth, 1);
+  const monthName = viewDate.toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
   });
-  const shortMonth = todayObj.toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric',
-  });
 
-  const firstDayOfMonth = new Date(year, month, 1);
-  const leadingEmpty = firstDayOfMonth.getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const leadingEmpty = viewDate.getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  const handlePrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const handleResetToday = () => {
+    setViewYear(todayObj.getFullYear());
+    setViewMonth(todayObj.getMonth());
+  };
+
+  const isCurrentMonth =
+    viewYear === todayObj.getFullYear() && viewMonth === todayObj.getMonth();
 
   const cells = [
     ...Array.from({ length: leadingEmpty }, () => null),
     ...Array.from({ length: daysInMonth }, (_, i) => {
-      const dateObj = new Date(year, month, i + 1);
+      const dateObj = new Date(viewYear, viewMonth, i + 1);
       const dateKey = toLocalDateKey(dateObj);
       const completedTasks = (eventsByDate[dateKey] || []).length;
       const level = getIntensityLevel(completedTasks);
@@ -50,7 +75,7 @@ export default function Calendar() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-[#F0F6FC]">
             Calendar
@@ -60,9 +85,38 @@ export default function Calendar() {
           </p>
         </div>
 
-        <span className="rounded-lg border border-[#30363D] bg-[#161B22] px-3 py-1.5 font-mono text-xs text-[#F0F6FC]">
-          {shortMonth}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePrevMonth}
+            aria-label="Previous month"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#30363D] bg-[#161B22] text-[#F0F6FC] hover:border-[#39D353] cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetToday}
+            disabled={isCurrentMonth}
+            className={`rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${
+              isCurrentMonth
+                ? 'border-[#39D353]/50 bg-[#26A641]/15 text-[#39D353]'
+                : 'border-[#30363D] bg-[#161B22] text-[#F0F6FC] hover:border-[#39D353] cursor-pointer'
+            }`}
+          >
+            {monthName}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNextMonth}
+            aria-label="Next month"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#30363D] bg-[#161B22] text-[#F0F6FC] hover:border-[#39D353] cursor-pointer"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-[#30363D] bg-[#161B22] p-5">
