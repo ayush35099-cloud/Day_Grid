@@ -3,7 +3,7 @@
 **A GitHub-inspired daily productivity tracker and priority-based task management platform (Web App + Chrome Extension).**
 
 - **GitHub Repository:** https://github.com/ayush35099-cloud/To_Do_List
-- **Web Deployment:** Pending (Planned for Phase 6 via GitHub Pages)
+- **Web Deployment:** https://ayush35099-cloud.github.io/To_Do_List/ (GitHub Pages via GitHub Actions)
 - **Chrome Extension Status:** MV3 Foundation & Unpacked Build Ready (Full Popup UI in Phase 4)
 - **Current Phase:** Phase 3 Completed — Ready for Phase 4
 
@@ -256,7 +256,11 @@ npm run package:extension
 
 ## Deployment Guide
 
-- **Website Production Build:** Run `npm run build` to output static assets to `dist/`. GitHub Pages deployment automation will be configured in Phase 6.
+- **Website Production Build:** `vite.config.js` sets `base: '/To_Do_List/'` and `src/main.jsx` configures `BrowserRouter` with `basename={import.meta.env.BASE_URL}` plus a `dist/404.html` SPA fallback so nested routes work on GitHub Pages.
+- **GitHub Pages Setup (Required One-Time Setting):**
+  1. Open the repository on GitHub: **Settings → Pages → Build and deployment**.
+  2. Set **Source** to **GitHub Actions** (do not use legacy Jekyll branch publishing).
+  3. Every push to `main` (or manual `workflow_dispatch`) triggers `.github/workflows/deploy.yml`, which runs `npm ci`, `npm run build`, and deploys `dist/` to `https://ayush35099-cloud.github.io/To_Do_List/`.
 - **Chrome Extension Build:** Run `npm run package:extension` to output `dist-extension/` and `release/daygrid-extension-v0.1.0.zip` for Chrome Web Store submission.
 - **Backend Configuration:** Deferred to Phase 5 (Supabase).
 
