@@ -1,13 +1,38 @@
 import { useEffect, useState } from 'react';
-import { Bell, CheckCircle2, Download, Play, Square, Upload, Volume2 } from 'lucide-react';
-import { userProfile } from '../data/mockData';
+import {
+  Bell,
+  Camera,
+  CheckCircle2,
+  Download,
+  Lock,
+  LogOut,
+  Play,
+  Square,
+  Trash2,
+  Upload,
+  Volume2,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useFocus } from '../context/FocusContext';
 import { useTasks } from '../context/TaskContext';
 import { buildBackupPayload, validateBackupPayload } from '../services/backupService';
+import {
+  getInitials,
+  readFileAsDataUrl,
+  validateAvatarFile,
+  validatePasswordPolicy,
+} from '../utils/authCrypto';
 import { previewEscalationSound, stopAlarmAudio } from '../utils/audioAlarm';
 import { toLocalDateKey } from '../utils/dateUtils';
 
 export default function Settings() {
+  const {
+    currentProfile,
+    updateProfileDetails,
+    changePassword,
+    lockSession,
+    logout,
+  } = useAuth();
   const {
     tasks,
     completionEvents,
@@ -22,6 +47,18 @@ export default function Settings() {
   } = useTasks();
   const { sessions, restoreFocusSessions } = useFocus();
 
+  const [fullName, setFullName] = useState(currentProfile?.fullName || '');
+  const [profession, setProfession] = useState(currentProfile?.profession || '');
+  const [avatarDataUrl, setAvatarDataUrl] = useState(currentProfile?.avatarDataUrl || '');
+  const [profileMessage, setProfileMessage] = useState('');
+  const [profileError, setProfileError] = useState('');
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
   const [previewLevel, setPreviewLevel] = useState(null);
   const [backupPreview, setBackupPreview] = useState(null);
   const [backupError, setBackupError] = useState('');
@@ -33,6 +70,78 @@ export default function Settings() {
   );
 
   useEffect(() => () => stopAlarmAudio(), []);
+
+  useEffect(() => {
+    if (currentProfile) {
+      setFullName(currentProfile.fullName || '');
+      setProfession(currentProfile.profession || '');
+      setAvatarDataUrl(currentProfile.avatarDataUrl || '');
+    }
+  }, [currentProfile]);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const err = validateAvatarFile(file);
+    if (err) {
+      setProfileError(err);
+      e.target.value = '';
+      return;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setAvatarDataUrl(dataUrl);
+      setProfileError('');
+    } catch {
+      setProfileError('Failed to read image file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setProfileMessage('');
+    setProfileError('');
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setProfileError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!profession.trim()) {
+      setProfileError('Profession is required.');
+      return;
+    }
+    try {
+      await updateProfileDetails({ fullName, profession, avatarDataUrl });
+      setProfileMessage('Profile updated.');
+    } catch (err) {
+      setProfileError(err?.message || 'Could not update profile.');
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordMessage('');
+    setPasswordError('');
+    const policyErr = validatePasswordPolicy(newPassword);
+    if (policyErr) {
+      setPasswordError(policyErr);
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+    try {
+      await changePassword({ currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPasswordMessage('Password updated successfully.');
+    } catch (err) {
+      setPasswordError(err?.message || 'Failed to update password.');
+    }
+  };
 
   const handleTogglePreview = (level) => {
     if (previewLevel === level) {
@@ -121,59 +230,189 @@ export default function Settings() {
         </p>
       </div>
 
-      {/* Profile section */}
-      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-dg-text">Profile</h3>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {/* Profile Management section */}
+      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <label className="block text-xs font-medium text-dg-muted">
-              Full Name
-            </label>
-            <input
-              type="text"
-              readOnly
-              value={userProfile.name}
-              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
-            />
+            <h3 className="text-sm font-semibold text-dg-text">Profile &amp; Security</h3>
+            <p className="text-xs text-dg-muted">
+              Manage your local device profile, avatar, and password
+            </p>
           </div>
-
-          <div>
-            <label className="block text-xs font-medium text-dg-muted">
-              Email Address
-            </label>
-            <input
-              type="email"
-              readOnly
-              value={userProfile.email}
-              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-dg-muted">
-              Role
-            </label>
-            <input
-              type="text"
-              readOnly
-              value={userProfile.role}
-              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-dg-muted">
-              Timezone
-            </label>
-            <input
-              type="text"
-              readOnly
-              value={userProfile.timezone}
-              className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none"
-            />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={lockSession}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-elevated px-3 py-1.5 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+            >
+              <Lock className="h-3.5 w-3.5 text-dg-emerald" />
+              Lock
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-elevated px-3 py-1.5 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5 text-dg-muted" />
+              Log out
+            </button>
           </div>
         </div>
+
+        <form onSubmit={handleSaveProfile} className="space-y-4 border-t border-dg-border/70 pt-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-dg-border bg-dg-elevated text-sm font-semibold text-dg-text">
+              {avatarDataUrl ? (
+                <img
+                  src={avatarDataUrl}
+                  alt={fullName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                getInitials(fullName)
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-elevated px-3 py-1.5 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer">
+                <Camera className="h-3.5 w-3.5 text-dg-emerald" />
+                <span>Change Photo</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+              </label>
+
+              {avatarDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAvatarDataUrl('')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-dg-border bg-dg-elevated px-2.5 py-1.5 text-xs text-dg-muted hover:text-dg-text cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="settings-fullname" className="block text-xs font-medium text-dg-muted">
+                Full Name
+              </label>
+              <input
+                id="settings-fullname"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none focus:border-dg-emerald"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="settings-profession" className="block text-xs font-medium text-dg-muted">
+                Profession
+              </label>
+              <input
+                id="settings-profession"
+                type="text"
+                value={profession}
+                onChange={(e) => setProfession(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-sm text-dg-text outline-none focus:border-dg-emerald"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-dg-muted">
+                Email Address (local profile identifier)
+              </label>
+              <input
+                type="email"
+                readOnly
+                value={currentProfile?.email || ''}
+                className="mt-1.5 w-full rounded-lg border border-dg-border bg-dg-elevated/60 px-3 py-2 text-sm text-dg-muted outline-none"
+              />
+            </div>
+          </div>
+
+          {profileError && (
+            <p className="text-xs text-dg-text" role="alert">
+              {profileError}
+            </p>
+          )}
+          {profileMessage && (
+            <p className="flex items-center gap-1.5 text-xs text-dg-emerald">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {profileMessage}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="rounded-lg bg-dg-emerald px-4 py-2 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+          >
+            Save Profile
+          </button>
+        </form>
+
+        {/* Change Password */}
+        <form onSubmit={handleChangePassword} className="space-y-3 border-t border-dg-border/70 pt-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-dg-muted">
+            Change Password
+          </h4>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Current password"
+              aria-label="Current password"
+              className="h-9 rounded-lg border border-dg-border bg-dg-elevated px-3 text-xs text-dg-text placeholder-dg-muted outline-none focus:border-dg-emerald"
+            />
+            <input
+              type="password"
+              required
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password"
+              aria-label="New password"
+              className="h-9 rounded-lg border border-dg-border bg-dg-elevated px-3 text-xs text-dg-text placeholder-dg-muted outline-none focus:border-dg-emerald"
+            />
+            <input
+              type="password"
+              required
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              placeholder="Confirm new password"
+              aria-label="Confirm new password"
+              className="h-9 rounded-lg border border-dg-border bg-dg-elevated px-3 text-xs text-dg-text placeholder-dg-muted outline-none focus:border-dg-emerald"
+            />
+          </div>
+
+          {passwordError && (
+            <p className="text-xs text-dg-text" role="alert">
+              {passwordError}
+            </p>
+          )}
+          {passwordMessage && (
+            <p className="flex items-center gap-1.5 text-xs text-dg-emerald">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {passwordMessage}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="rounded-lg border border-dg-border bg-dg-elevated px-3.5 py-2 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+          >
+            Update Password
+          </button>
+        </form>
       </section>
 
       {/* Smart Accountability Alarm */}

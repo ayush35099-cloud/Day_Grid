@@ -1,5 +1,6 @@
 import { toLocalDateKey } from '../utils/dateUtils.js';
 import { PRIORITY_RANK, isOverdueTask } from '../utils/taskUtils.js';
+import { getScopedStorageKey } from '../utils/storageScope.js';
 
 export const DAILY_PLAN_KEY = 'daygrid_daily_plan_v1';
 export const DEFAULT_AVAILABLE_MINUTES = 480; // 8 hours
@@ -12,9 +13,9 @@ export function createEmptyPlan(todayKey = toLocalDateKey()) {
   };
 }
 
-export function loadDailyPlan(todayKey = toLocalDateKey()) {
+export function loadDailyPlan(todayKey = toLocalDateKey(), profileId = null) {
   try {
-    const raw = localStorage.getItem(DAILY_PLAN_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey(DAILY_PLAN_KEY, profileId));
     if (!raw) return createEmptyPlan(todayKey);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return createEmptyPlan(todayKey);
@@ -55,9 +56,12 @@ export function loadDailyPlan(todayKey = toLocalDateKey()) {
   }
 }
 
-export function saveDailyPlan(plan) {
+export function saveDailyPlan(plan, profileId = null) {
   try {
-    localStorage.setItem(DAILY_PLAN_KEY, JSON.stringify(plan));
+    localStorage.setItem(
+      getScopedStorageKey(DAILY_PLAN_KEY, profileId),
+      JSON.stringify(plan)
+    );
   } catch {
     // Ignore storage quota errors
   }

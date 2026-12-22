@@ -123,6 +123,14 @@ No external AI service or API is required.
 - Preview backup contents.
 - Confirm before restoring data.
 
+### 9. Local Device Authentication & User Profiles
+- Device-local registration (`/register`) and login (`/login`) with no backend or external auth providers.
+- Profile fields: full name, profession, optional profile picture upload (validated PNG/JPEG/WebP/GIF up to 2 MB), Gmail/email identifier, and password.
+- Password security: Web Crypto API (`PBKDF2-HMAC-SHA256`, 100,000 iterations) with a unique 16-byte random salt per profile stored in IndexedDB (`daygrid_auth_db_v1`); plain-text passwords are never stored or logged.
+- Session management: in-memory authenticated session (never persisted as an insecure `localStorage` flag), automatic 30-minute inactivity lock, multi-tab lock/logout coordination via `BroadcastChannel`, and route protection (`ProtectedRoute`).
+- Profile scoping: each profile's tasks, completion history, focus sessions, daily plans, templates, and alarms are isolated via profile-scoped `localStorage` keys, while existing pre-auth tasks are migrated to the first registered profile.
+- **Limitations:** Local device accounts only — Gmail ownership is not verified, passwords cannot be recovered via email, and profiles/data do not sync across devices unless exported/imported via JSON Backup.
+
 ---
 
 ## Application Navigation

@@ -10,9 +10,11 @@ import {
   Timer,
   PanelLeftClose,
   PanelLeftOpen,
+  LogOut,
   X,
 } from 'lucide-react';
-import { userProfile } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
+import { getInitials } from '../utils/authCrypto';
 
 const navItems = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -31,6 +33,10 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
 }) {
+  const { currentProfile, logout } = useAuth();
+  const displayName = currentProfile?.fullName || 'DayGrid User';
+  const displayRole = currentProfile?.profession || 'Member';
+  const initials = getInitials(displayName);
   return (
     <>
       {/* Mobile backdrop */}
@@ -152,17 +158,36 @@ export default function Sidebar({
               collapsed ? 'lg:justify-center lg:px-0' : ''
             }`}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-dg-elevated border border-dg-border text-xs font-semibold text-dg-text">
-              {userProfile.initials}
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-dg-elevated border border-dg-border text-xs font-semibold text-dg-text">
+              {currentProfile?.avatarDataUrl ? (
+                <img
+                  src={currentProfile.avatarDataUrl}
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initials
+              )}
             </div>
             <div className={`min-w-0 flex-1 ${collapsed ? 'lg:hidden' : ''}`}>
               <p className="truncate text-sm font-medium text-dg-text">
-                {userProfile.name}
+                {displayName}
               </p>
               <p className="truncate text-xs text-dg-muted">
-                {userProfile.role}
+                {displayRole}
               </p>
             </div>
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={logout}
+                title="Log out"
+                aria-label="Log out"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-dg-muted hover:bg-dg-hover hover:text-dg-text cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </aside>

@@ -3,6 +3,7 @@ import {
   parseLocalDateKey,
   toLocalDateKey,
 } from '../utils/dateUtils.js';
+import { getScopedStorageKey } from '../utils/storageScope.js';
 
 export const MISSED_EVENTS_KEY = 'daygrid_missed_events_v1';
 export const ACCOUNTABILITY_SETTINGS_KEY = 'daygrid_accountability_settings_v1';
@@ -28,9 +29,11 @@ function generateMissedEventId(existing = []) {
   return candidate;
 }
 
-export function loadAccountabilitySettings() {
+export function loadAccountabilitySettings(profileId = null) {
   try {
-    const raw = localStorage.getItem(ACCOUNTABILITY_SETTINGS_KEY);
+    const raw = localStorage.getItem(
+      getScopedStorageKey(ACCOUNTABILITY_SETTINGS_KEY, profileId)
+    );
     if (!raw) return { ...DEFAULT_ACCOUNTABILITY_SETTINGS };
     const parsed = JSON.parse(raw);
     return {
@@ -50,17 +53,20 @@ export function loadAccountabilitySettings() {
   }
 }
 
-export function saveAccountabilitySettings(settings) {
+export function saveAccountabilitySettings(settings, profileId = null) {
   try {
-    localStorage.setItem(ACCOUNTABILITY_SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(
+      getScopedStorageKey(ACCOUNTABILITY_SETTINGS_KEY, profileId),
+      JSON.stringify(settings)
+    );
   } catch {
     // Ignore storage errors
   }
 }
 
-export function loadMissedEvents() {
+export function loadMissedEvents(profileId = null) {
   try {
-    const raw = localStorage.getItem(MISSED_EVENTS_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey(MISSED_EVENTS_KEY, profileId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -69,17 +75,22 @@ export function loadMissedEvents() {
   }
 }
 
-export function saveMissedEvents(events) {
+export function saveMissedEvents(events, profileId = null) {
   try {
-    localStorage.setItem(MISSED_EVENTS_KEY, JSON.stringify(events));
+    localStorage.setItem(
+      getScopedStorageKey(MISSED_EVENTS_KEY, profileId),
+      JSON.stringify(events)
+    );
   } catch {
     // Ignore storage errors
   }
 }
 
-export function loadSnoozeMap() {
+export function loadSnoozeMap(profileId = null) {
   try {
-    const raw = localStorage.getItem(ACCOUNTABILITY_SNOOZE_KEY);
+    const raw = localStorage.getItem(
+      getScopedStorageKey(ACCOUNTABILITY_SNOOZE_KEY, profileId)
+    );
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
@@ -88,9 +99,12 @@ export function loadSnoozeMap() {
   }
 }
 
-export function saveSnoozeMap(snoozeMap) {
+export function saveSnoozeMap(snoozeMap, profileId = null) {
   try {
-    localStorage.setItem(ACCOUNTABILITY_SNOOZE_KEY, JSON.stringify(snoozeMap));
+    localStorage.setItem(
+      getScopedStorageKey(ACCOUNTABILITY_SNOOZE_KEY, profileId),
+      JSON.stringify(snoozeMap)
+    );
   } catch {
     // Ignore storage errors
   }

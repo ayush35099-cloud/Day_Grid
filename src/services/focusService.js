@@ -1,4 +1,5 @@
 import { toLocalDateKey } from '../utils/dateUtils.js';
+import { getScopedStorageKey } from '../utils/storageScope.js';
 
 export const FOCUS_SESSIONS_KEY = 'daygrid_focus_sessions_v1';
 
@@ -21,9 +22,9 @@ function generateSessionId(existing = []) {
   return candidate;
 }
 
-export function loadFocusSessions() {
+export function loadFocusSessions(profileId = null) {
   try {
-    const raw = localStorage.getItem(FOCUS_SESSIONS_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey(FOCUS_SESSIONS_KEY, profileId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -32,9 +33,12 @@ export function loadFocusSessions() {
   }
 }
 
-export function saveFocusSessions(sessions) {
+export function saveFocusSessions(sessions, profileId = null) {
   try {
-    localStorage.setItem(FOCUS_SESSIONS_KEY, JSON.stringify(sessions));
+    localStorage.setItem(
+      getScopedStorageKey(FOCUS_SESSIONS_KEY, profileId),
+      JSON.stringify(sessions)
+    );
   } catch {
     // Ignore storage quota errors
   }

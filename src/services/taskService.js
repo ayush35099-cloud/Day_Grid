@@ -7,6 +7,7 @@ import {
   calculateNextOccurrenceDate,
   normalizeRecurrence,
 } from '../utils/recurrenceUtils.js';
+import { getScopedStorageKey } from '../utils/storageScope.js';
 
 const STORAGE_KEY = 'daygrid_tasks_v1';
 
@@ -198,12 +199,13 @@ function normalizeTask(task) {
   };
 }
 
-export function loadTasks() {
+export function loadTasks(profileId = null) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const key = getScopedStorageKey(STORAGE_KEY, profileId);
+    const raw = localStorage.getItem(key);
     if (raw === null) {
       const seeded = getInitialSeedTasks();
-      saveTasks(seeded);
+      saveTasks(seeded, profileId);
       return seeded;
     }
     const parsed = JSON.parse(raw);
@@ -216,9 +218,10 @@ export function loadTasks() {
   }
 }
 
-export function saveTasks(tasks) {
+export function saveTasks(tasks, profileId = null) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    const key = getScopedStorageKey(STORAGE_KEY, profileId);
+    localStorage.setItem(key, JSON.stringify(tasks));
   } catch {
     // Ignore storage quota errors gracefully
   }

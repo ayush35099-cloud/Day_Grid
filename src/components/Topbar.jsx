@@ -1,7 +1,12 @@
 import { Menu, Search } from 'lucide-react';
-import { userProfile } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
+import { getInitials } from '../utils/authCrypto';
 
 export default function Topbar({ title, onOpenMobileMenu, searchQuery, onSearchChange }) {
+  const { currentProfile } = useAuth();
+  const displayName = currentProfile?.fullName || 'DayGrid User';
+  const displayRole = currentProfile?.profession || 'Member';
+  const initials = getInitials(displayName);
   const formattedDate = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -48,10 +53,18 @@ export default function Topbar({ title, onOpenMobileMenu, searchQuery, onSearchC
 
         {/* User avatar */}
         <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-dg-border bg-dg-card text-xs font-semibold text-dg-text"
-          title={`${userProfile.name} (${userProfile.role})`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-dg-border bg-dg-card text-xs font-semibold text-dg-text"
+          title={`${displayName} (${displayRole})`}
         >
-          {userProfile.initials}
+          {currentProfile?.avatarDataUrl ? (
+            <img
+              src={currentProfile.avatarDataUrl}
+              alt={displayName}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            initials
+          )}
         </div>
       </div>
     </header>

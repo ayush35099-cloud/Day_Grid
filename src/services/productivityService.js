@@ -1,4 +1,5 @@
 import { toLocalDateKey } from '../utils/dateUtils.js';
+import { getScopedStorageKey } from '../utils/storageScope.js';
 
 const HISTORY_STORAGE_KEY = 'daygrid_completion_history_v1';
 
@@ -15,9 +16,10 @@ function generateEventId(existingEvents = []) {
   return candidate;
 }
 
-export function loadCompletionEvents(seedTasks = []) {
+export function loadCompletionEvents(seedTasks = [], profileId = null) {
   try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const key = getScopedStorageKey(HISTORY_STORAGE_KEY, profileId);
+    const raw = localStorage.getItem(key);
     if (raw === null) {
       // Bootstrap from any existing Phase 2 completed task history entries
       let bootstrapped = [];
@@ -35,7 +37,7 @@ export function loadCompletionEvents(seedTasks = []) {
           }
         });
       });
-      saveCompletionEvents(bootstrapped);
+      saveCompletionEvents(bootstrapped, profileId);
       return bootstrapped;
     }
 
@@ -46,9 +48,10 @@ export function loadCompletionEvents(seedTasks = []) {
   }
 }
 
-export function saveCompletionEvents(events) {
+export function saveCompletionEvents(events, profileId = null) {
   try {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(events));
+    const key = getScopedStorageKey(HISTORY_STORAGE_KEY, profileId);
+    localStorage.setItem(key, JSON.stringify(events));
   } catch {
     // Ignore storage quota errors gracefully
   }

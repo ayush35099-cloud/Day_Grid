@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from './AuthContext';
 import {
   bulkCompleteTaskRecords,
   bulkDeleteTaskRecords,
@@ -64,36 +65,41 @@ import { getTodayDateString, isTodayTask } from '../utils/taskUtils';
 const TaskContext = createContext(null);
 
 export function TaskProvider({ children }) {
-  const [tasks, setTasks] = useState(() => loadTasks());
+  const { currentProfile } = useAuth();
+  const profileId = currentProfile?.id || null;
+
+  const [tasks, setTasks] = useState(() => loadTasks(profileId));
   const [completionEvents, setCompletionEvents] = useState(() =>
-    loadCompletionEvents(loadTasks())
+    loadCompletionEvents(loadTasks(profileId), profileId)
   );
   const [activeReminder, setActiveReminder] = useState(null);
 
   // Phase 4: Smart Accountability Alarm state
-  const [missedEvents, setMissedEvents] = useState(() => loadMissedEvents());
+  const [missedEvents, setMissedEvents] = useState(() => loadMissedEvents(profileId));
   const [accountabilitySettings, setAccountabilitySettings] = useState(() =>
-    loadAccountabilitySettings()
+    loadAccountabilitySettings(profileId)
   );
-  const [snoozeMap, setSnoozeMap] = useState(() => loadSnoozeMap());
+  const [snoozeMap, setSnoozeMap] = useState(() => loadSnoozeMap(profileId));
   const [activeAccountabilityAlert, setActiveAccountabilityAlert] = useState(null);
-  const [dailyPlan, setDailyPlan] = useState(() => loadDailyPlan(toLocalDateKey()));
-  const [templates, setTemplates] = useState(() => loadTemplates());
+  const [dailyPlan, setDailyPlan] = useState(() =>
+    loadDailyPlan(toLocalDateKey(), profileId)
+  );
+  const [templates, setTemplates] = useState(() => loadTemplates(profileId));
 
   useEffect(() => {
-    saveTasks(tasks);
-  }, [tasks]);
+    saveTasks(tasks, profileId);
+  }, [tasks, profileId]);
 
   useEffect(() => {
-    saveCompletionEvents(completionEvents);
-  }, [completionEvents]);
+    saveCompletionEvents(completionEvents, profileId);
+  }, [completionEvents, profileId]);
 
   useEffect(() => {
-    saveMissedEvents(missedEvents);
-  }, [missedEvents]);
+    saveMissedEvents(missedEvents, profileId);
+  }, [missedEvents, profileId]);
 
   useEffect(() => {
-    saveAccountabilitySettings(accountabilitySettings);
+    saveAccountabilitySettings(accountabilitySettings, profileId);
     if (!accountabilitySettings.enabled || !accountabilitySettings.soundEnabled) {
       stopAlarmAudio();
     } else {
@@ -102,19 +108,19 @@ export function TaskProvider({ children }) {
     if (!accountabilitySettings.enabled) {
       setActiveAccountabilityAlert(null);
     }
-  }, [accountabilitySettings]);
+  }, [accountabilitySettings, profileId]);
 
   useEffect(() => {
-    saveSnoozeMap(snoozeMap);
-  }, [snoozeMap]);
+    saveSnoozeMap(snoozeMap, profileId);
+  }, [snoozeMap, profileId]);
 
   useEffect(() => {
-    saveDailyPlan(dailyPlan);
-  }, [dailyPlan]);
+    saveDailyPlan(dailyPlan, profileId);
+  }, [dailyPlan, profileId]);
 
   useEffect(() => {
-    saveTemplates(templates);
-  }, [templates]);
+    saveTemplates(templates, profileId);
+  }, [templates, profileId]);
 
   // Stop audio on unmount
   useEffect(() => () => stopAlarmAudio(), []);

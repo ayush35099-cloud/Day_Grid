@@ -8,6 +8,7 @@ import {
 } from '../services/focusService';
 import { playFocusCompleteChime } from '../utils/audioAlarm';
 import { toLocalDateKey } from '../utils/dateUtils';
+import { useAuth } from './AuthContext';
 import { useTasks } from './TaskContext';
 
 const FocusContext = createContext(null);
@@ -17,6 +18,8 @@ function makeRunId() {
 }
 
 export function FocusProvider({ children }) {
+  const { currentProfile } = useAuth();
+  const profileId = currentProfile?.id || null;
   const { tasks } = useTasks();
 
   const [mode, setMode] = useState('focus');
@@ -24,15 +27,15 @@ export function FocusProvider({ children }) {
   const [isRunning, setIsRunning] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState('');
-  const [sessions, setSessions] = useState(() => loadFocusSessions());
+  const [sessions, setSessions] = useState(() => loadFocusSessions(profileId));
   const [completionNotice, setCompletionNotice] = useState(null);
 
   const targetEndMsRef = useRef(null);
   const activeRunIdRef = useRef(makeRunId());
 
   useEffect(() => {
-    saveFocusSessions(sessions);
-  }, [sessions]);
+    saveFocusSessions(sessions, profileId);
+  }, [sessions, profileId]);
 
   const selectedTask = useMemo(
     () => tasks.find((t) => t.id === selectedTaskId && !t.completed) || null,

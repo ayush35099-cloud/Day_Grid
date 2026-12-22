@@ -1,3 +1,5 @@
+import { getScopedStorageKey } from '../utils/storageScope.js';
+
 export const TEMPLATES_STORAGE_KEY = 'daygrid_templates_v1';
 
 function generateTemplateId(existing = []) {
@@ -55,12 +57,12 @@ function getStarterTemplates() {
   ];
 }
 
-export function loadTemplates() {
+export function loadTemplates(profileId = null) {
   try {
-    const raw = localStorage.getItem(TEMPLATES_STORAGE_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey(TEMPLATES_STORAGE_KEY, profileId));
     if (raw === null) {
       const starters = getStarterTemplates();
-      saveTemplates(starters);
+      saveTemplates(starters, profileId);
       return starters;
     }
     const parsed = JSON.parse(raw);
@@ -70,9 +72,12 @@ export function loadTemplates() {
   }
 }
 
-export function saveTemplates(templates) {
+export function saveTemplates(templates, profileId = null) {
   try {
-    localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(templates));
+    localStorage.setItem(
+      getScopedStorageKey(TEMPLATES_STORAGE_KEY, profileId),
+      JSON.stringify(templates)
+    );
   } catch {
     // Ignore storage quota errors
   }
