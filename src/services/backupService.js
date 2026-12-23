@@ -1,3 +1,5 @@
+import { sanitizeFocusAlarmSettings } from './focusService.js';
+
 export const BACKUP_SCHEMA_VERSION = 1;
 
 function sanitizeSnoozeMap(rawSnoozeMap) {
@@ -25,6 +27,7 @@ export function buildBackupPayload({
   missedEvents = [],
   accountabilitySettings = null,
   snoozeMap = {},
+  focusAlarmSettings = null,
 }) {
   return {
     app: 'DayGrid',
@@ -39,6 +42,9 @@ export function buildBackupPayload({
       missedEvents,
       accountabilitySettings,
       snoozeMap: sanitizeSnoozeMap(snoozeMap),
+      focusAlarmSettings: focusAlarmSettings
+        ? sanitizeFocusAlarmSettings(focusAlarmSettings)
+        : null,
     },
   };
 }
@@ -99,6 +105,9 @@ export function validateBackupPayload(rawText) {
         missedEvents,
         accountabilitySettings: data.accountabilitySettings || null,
         snoozeMap,
+        focusAlarmSettings: data.focusAlarmSettings
+          ? sanitizeFocusAlarmSettings(data.focusAlarmSettings)
+          : null,
       },
     };
   } catch {

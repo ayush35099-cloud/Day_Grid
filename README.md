@@ -2,11 +2,11 @@
 
 **A modern, Spotify-inspired personal productivity and task-management web application.**
 
-- **Repository:** https://github.com/ayush35099-cloud/To_Do_List
-- **Live application:** https://ayush35099-cloud.github.io/To_Do_List/
+- **Repository:** https://github.com/ayush35099-cloud/Day_Grid
+- **Live application:** https://ayush35099-cloud.github.io/Day_Grid/
 - **Current release:** Phase 6 — Advanced Task Automation & Management
 - **Deployment:** GitHub Pages through GitHub Actions
-- **Persistence:** Browser localStorage
+- **Persistence:** Browser localStorage + IndexedDB (profiles & custom focus alarm audio)
 
 ---
 
@@ -39,10 +39,11 @@ The application runs entirely in the browser. It currently does not require a ba
 
 ### 3. Productivity Overview and Heatmap
 - Contribution-style activity heatmap based on actual task-completion events.
+- Unchecking a completed task removes its corresponding completion event immediately and recalculates the square intensity (resetting to empty if no completed tasks remain for that date).
 - Current and longest completion streaks.
 - Total, completed and pending task statistics.
 - Weekly and monthly productivity summaries.
-- Historical completion records remain available when tasks are reopened or deleted.
+- Earlier historical completion records remain intact when tasks are modified or unchecked today.
 
 ### 4. Focus Mode
 - 25-minute focus session.
@@ -51,6 +52,8 @@ The application runs entirely in the browser. It currently does not require a ba
 - Start, pause, resume and reset controls.
 - Associate focus sessions with pending tasks.
 - Mute control and session-completion notification.
+- **Custom Music Alarm:** Upload MP3, WAV, OGG, or M4A audio files (up to 15 MB) stored locally as raw Blobs in IndexedDB (`daygrid_focus_audio_db_v1`), preview the selected alarm, adjust volume and playback duration (`15s`, `30s`, `60s`, or until stopped), stop active alarms, or reset to the default DayGrid chime with safe fallback when custom audio is missing or unplayable.
+- Once-per-session alarm trigger guard preventing duplicate playback on re-renders.
 - Persistent completed-session history.
 - Today's focus time and completed session count.
 - Break sessions excluded from focus-time totals.
@@ -190,6 +193,8 @@ To_Do_List/
 │   ├── services/
 │   │   ├── taskService.js
 │   │   ├── focusService.js
+│   │   ├── focusAudioDbService.js
+│   │   ├── authDbService.js
 │   │   ├── dailyPlanService.js
 │   │   ├── weeklyReportService.js
 │   │   ├── suggestionService.js
@@ -209,6 +214,8 @@ To_Do_List/
 │   ├── index.css
 │   └── main.jsx
 ├── tests/
+│   ├── auth.test.mjs
+│   ├── contributionAndFocusAudio.test.mjs
 │   └── daygrid.test.mjs
 ├── .github/
 │   └── workflows/
@@ -312,13 +319,13 @@ DayGrid stores data in the current browser profile.
 
 ## Deployment
 
-**Live application:** https://ayush35099-cloud.github.io/To_Do_List/
+**Live application:** https://ayush35099-cloud.github.io/Day_Grid/
 
 The production website is deployed through GitHub Actions.
 
 The Vite configuration uses the repository base path:
 
-`/To_Do_List/`
+`/Day_Grid/`
 
 To deploy:
 

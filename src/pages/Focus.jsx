@@ -1,10 +1,16 @@
+import { useRef } from 'react';
 import {
+  Bell,
   Check,
   CheckCircle2,
   Clock,
+  Music,
   Pause,
   Play,
   RotateCcw,
+  Square,
+  Trash2,
+  Upload,
   Volume2,
   VolumeX,
   X,
@@ -16,6 +22,7 @@ import {
   formatCountdown,
   formatFocusDuration,
 } from '../services/focusService';
+import { formatAudioFileSize } from '../services/focusAudioDbService';
 import { formatTimeFromIso } from '../utils/dateUtils';
 import { PRIORITY_CODE, sortIncompleteTasks } from '../utils/taskUtils';
 
@@ -34,7 +41,6 @@ export default function Focus() {
     progressPercent,
     isRunning,
     isMuted,
-    selectedTaskId,
     selectedTask,
     setSelectedTaskId,
     todaySummary,
@@ -45,7 +51,23 @@ export default function Focus() {
     pauseTimer,
     resetTimer,
     toggleMute,
+    alarmSettings,
+    updateAlarmSettings,
+    customAudioMeta,
+    customAudioError,
+    alarmNotice,
+    isAlarmPlaying,
+    isPreviewingAlarm,
+    alarmAutoplayBlocked,
+    uploadCustomAudio,
+    removeCustomAudio,
+    resetAlarmToDefault,
+    previewSelectedAlarm,
+    stopFocusAlarm,
+    playAlarmAfterGesture,
   } = useFocus();
+
+  const fileInputRef = useRef(null);
 
   const pendingTasks = sortIncompleteTasks(tasks.filter((t) => !t.completed));
   const isPausedMidSession =
@@ -55,6 +77,13 @@ export default function Focus() {
   const radius = 104;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - progressPercent / 100);
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadCustomAudio(file);
+    e.target.value = '';
+  };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -72,28 +101,28 @@ export default function Focus() {
         <button
           type="button"
           onClick={toggleMute}
-          aria-label={isMuted ? 'Unmute session sound' : 'Mute session sound'}
+          aria-label={isMuted ? 'Enable focus alarm' : 'Mute focus alarm'}
           className="inline-flex items-center gap-2 self-start rounded-lg border border-dg-border bg-dg-card px-3 py-1.5 text-xs font-medium text-dg-text hover:bg-dg-hover transition-colors cursor-pointer"
         >
           {isMuted ? (
             <>
               <VolumeX className="h-3.5 w-3.5 text-dg-muted" />
-              <span>Sound Muted</span>
+              <span>Alarm Off</span>
             </>
           ) : (
             <>
               <Volume2 className="h-3.5 w-3.5 text-dg-emerald" />
-              <span>Sound On</span>
+              <span>Alarm On</span>
             </>
           )}
         </button>
       </div>
 
-      {/* Completion Notification */}
+      {/* Completion Notification & Active Alarm Controls */}
       {completionNotice && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-dg-emerald bg-dg-card px-4 py-3"
+          className="flex flex-col gap-3 rounded-xl border border-dg-emerald bg-dg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-center gap-3 min-w-0">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-dg-emerald" />
@@ -106,16 +135,44 @@ export default function Focus() {
                   Task: {completionNotice.taskTitle}
                 </p>
               )}
+              {alarmAutoplayBlocked && alarmSettings.enabled && (
+                <p className="mt-0.5 text-[11px] text-dg-muted">
+                  Browser blocked automatic audio playback. Click Play Alarm to hear it.
+                </p>
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={dismissCompletionNotice}
-            aria-label="Dismiss completion notification"
-            className="text-dg-muted hover:text-dg-text cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {isAlarmPlaying && (
+              <button
+                type="button"
+                onClick={stopFocusAlarm}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-dg-emerald px-3 py-1.5 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+              >
+                <Square className="h-3 w-3 fill-current" />
+                Stop Alarm
+              </button>
+            )}
+            {alarmAutoplayBlocked && !isAlarmPlaying && alarmSettings.enabled && (
+              <button
+                type="button"
+                onClick={playAlarmAfterGesture}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-dg-emerald px-3 py-1.5 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+              >
+                <Play className="h-3 w-3 fill-current" />
+                Play Alarm
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismissCompletionNotice}
+              aria-label="Dismiss completion notification"
+              className="rounded-lg p-1 text-dg-muted hover:text-dg-text cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -220,6 +277,17 @@ export default function Focus() {
             <RotateCcw className="h-4 w-4 text-dg-muted" />
             <span>Reset</span>
           </button>
+
+          {isAlarmPlaying && (
+            <button
+              type="button"
+              onClick={stopFocusAlarm}
+              className="inline-flex items-center gap-2 rounded-lg border border-dg-emerald bg-dg-elevated px-5 py-2.5 text-sm font-semibold text-dg-emerald transition-colors hover:bg-dg-hover cursor-pointer"
+            >
+              <Square className="h-3.5 w-3.5 fill-current" />
+              <span>Stop Alarm</span>
+            </button>
+          )}
         </div>
 
         {/* Session Progress Bar */}
@@ -287,6 +355,284 @@ export default function Focus() {
               : 'Select a pending task above to track what you are working on.'}
           </div>
         )}
+      </section>
+
+      {/* Focus Alarm Settings */}
+      <section className="rounded-xl border border-dg-border bg-dg-card p-5 space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dg-border bg-dg-elevated text-dg-emerald">
+              <Bell className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-dg-text">
+                Focus Alarm Settings
+              </h3>
+              <p className="text-xs text-dg-muted">
+                Play the default DayGrid chime or upload your own local music (stored in IndexedDB)
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={alarmSettings.enabled}
+            aria-label="Enable focus completion alarm"
+            onClick={() =>
+              updateAlarmSettings({ enabled: !alarmSettings.enabled })
+            }
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors self-start sm:self-center ${
+              alarmSettings.enabled
+                ? 'border-dg-emerald bg-dg-emerald'
+                : 'border-dg-border bg-dg-elevated'
+            }`}
+          >
+            <span
+              className={`inline-block h-4.5 w-4.5 translate-y-0.5 rounded-full bg-dg-text transition-transform ${
+                alarmSettings.enabled ? 'translate-x-5.5' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Sound Source Selector */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-dg-border/70 pt-4">
+          <button
+            type="button"
+            onClick={() => updateAlarmSettings({ source: 'default' })}
+            className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors cursor-pointer ${
+              alarmSettings.source === 'default'
+                ? 'border-dg-emerald bg-dg-elevated text-dg-text'
+                : 'border-dg-border bg-dg-elevated/40 text-dg-muted hover:bg-dg-hover hover:text-dg-text'
+            }`}
+          >
+            <div>
+              <p className="text-xs font-semibold">Default DayGrid Alarm</p>
+              <p className="mt-0.5 text-[11px] text-dg-muted">
+                Built-in repeating chime
+              </p>
+            </div>
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                alarmSettings.source === 'default'
+                  ? 'bg-dg-emerald'
+                  : 'border border-dg-border'
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!customAudioMeta) {
+                fileInputRef.current?.click();
+                return;
+              }
+              updateAlarmSettings({ source: 'custom' });
+            }}
+            className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors cursor-pointer ${
+              alarmSettings.source === 'custom'
+                ? 'border-dg-emerald bg-dg-elevated text-dg-text'
+                : 'border-dg-border bg-dg-elevated/40 text-dg-muted hover:bg-dg-hover hover:text-dg-text'
+            }`}
+          >
+            <div className="min-w-0 pr-2">
+              <p className="text-xs font-semibold">Custom Uploaded Music</p>
+              <p className="mt-0.5 truncate text-[11px] text-dg-muted">
+                {customAudioMeta
+                  ? customAudioMeta.name
+                  : 'Upload MP3, WAV, OGG, or M4A'}
+              </p>
+            </div>
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                alarmSettings.source === 'custom'
+                  ? 'bg-dg-emerald'
+                  : 'border border-dg-border'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Custom Audio Upload Panel */}
+        <div className="flex flex-col gap-3 rounded-lg border border-dg-border bg-dg-elevated/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <Music className="h-4 w-4 shrink-0 text-dg-emerald" />
+            <div className="min-w-0">
+              {customAudioMeta ? (
+                <>
+                  <p className="truncate text-xs font-medium text-dg-text">
+                    {customAudioMeta.name}
+                  </p>
+                  <p className="text-[11px] text-dg-muted">
+                    {formatAudioFileSize(customAudioMeta.size)} · Stored locally in IndexedDB
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-medium text-dg-text">
+                    No custom music uploaded
+                  </p>
+                  <p className="text-[11px] text-dg-muted">
+                    MP3, WAV, OGG, or M4A up to 15 MB (stays on this device)
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a"
+              onChange={handleFileChange}
+              className="hidden"
+              aria-label="Upload custom focus alarm audio"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-card px-3 py-1.5 text-xs font-medium text-dg-text hover:bg-dg-hover cursor-pointer"
+            >
+              <Upload className="h-3.5 w-3.5 text-dg-emerald" />
+              {customAudioMeta ? 'Replace Audio' : 'Upload Audio'}
+            </button>
+
+            {customAudioMeta && (
+              <button
+                type="button"
+                onClick={removeCustomAudio}
+                aria-label="Remove custom alarm audio"
+                className="inline-flex items-center gap-1 rounded-lg border border-dg-border bg-dg-card px-2.5 py-1.5 text-xs text-dg-muted hover:text-dg-text cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Inline errors / notices */}
+        {customAudioError && (
+          <p className="text-xs text-dg-text" role="alert">
+            {customAudioError}
+          </p>
+        )}
+        {alarmNotice && (
+          <p className="text-xs text-dg-emerald" role="status">
+            {alarmNotice}
+          </p>
+        )}
+
+        {/* Volume & Playback Duration */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-dg-border/70 pt-4">
+          <div>
+            <div className="flex items-center justify-between text-xs">
+              <label
+                htmlFor="focus-alarm-volume"
+                className="flex items-center gap-1.5 font-medium text-dg-text"
+              >
+                <Volume2 className="h-3.5 w-3.5 text-dg-muted" />
+                Alarm Volume
+              </label>
+              <span className="font-mono text-dg-muted">
+                {Math.round(alarmSettings.volume * 100)}%
+              </span>
+            </div>
+            <input
+              id="focus-alarm-volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={alarmSettings.volume}
+              onChange={(e) =>
+                updateAlarmSettings({ volume: Number(e.target.value) })
+              }
+              className="mt-2 w-full accent-dg-emerald cursor-pointer"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <label
+                htmlFor="focus-alarm-duration"
+                className="block text-xs font-medium text-dg-text"
+              >
+                Playback Duration
+              </label>
+              <p className="text-[11px] text-dg-muted">
+                Auto-stop after session ends
+              </p>
+            </div>
+            <select
+              id="focus-alarm-duration"
+              value={alarmSettings.durationSeconds}
+              onChange={(e) =>
+                updateAlarmSettings({ durationSeconds: Number(e.target.value) })
+              }
+              className="h-9 rounded-lg border border-dg-border bg-dg-elevated px-3 text-xs text-dg-text outline-none focus:border-dg-emerald"
+            >
+              <option value={15}>15 seconds</option>
+              <option value={30}>30 seconds</option>
+              <option value={60}>60 seconds</option>
+              <option value={0}>Until stopped</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Preview & Reset Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dg-border/70 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={previewSelectedAlarm}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                isPreviewingAlarm
+                  ? 'border-dg-emerald bg-dg-emerald/15 text-dg-emerald'
+                  : 'border-dg-border bg-dg-elevated text-dg-text hover:bg-dg-hover hover:border-dg-emerald'
+              }`}
+            >
+              {isPreviewingAlarm ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  Stop Preview
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 text-dg-emerald" />
+                  Preview Selected Alarm
+                </>
+              )}
+            </button>
+
+            {isAlarmPlaying && (
+              <button
+                type="button"
+                onClick={stopFocusAlarm}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-dg-emerald px-3.5 py-2 text-xs font-semibold text-dg-bg hover:bg-dg-emerald-soft cursor-pointer"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+                Stop Alarm
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={resetAlarmToDefault}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-dg-border bg-dg-elevated px-3 py-2 text-xs text-dg-muted hover:text-dg-text cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset to Default
+          </button>
+        </div>
+
+        <p className="text-[11px] text-dg-muted">
+          Alarm plays automatically when a Focus or Break session finishes while this tab is open, subject to browser autoplay permissions.
+        </p>
       </section>
 
       {/* Today's Focus Stats & Session History */}

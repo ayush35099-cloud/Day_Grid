@@ -45,7 +45,7 @@ export default function Settings() {
     recentMissedCount,
     restoreFromBackup,
   } = useTasks();
-  const { sessions, restoreFocusSessions } = useFocus();
+  const { sessions, alarmSettings, restoreFocusSessions } = useFocus();
 
   const [fullName, setFullName] = useState(currentProfile?.fullName || '');
   const [profession, setProfession] = useState(currentProfile?.profession || '');
@@ -175,6 +175,7 @@ export default function Settings() {
       missedEvents,
       snoozeMap,
       accountabilitySettings,
+      focusAlarmSettings: alarmSettings,
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json',
@@ -214,7 +215,10 @@ export default function Settings() {
   const handleConfirmRestore = () => {
     if (!backupPreview?.valid) return;
     restoreFromBackup(backupPreview.data);
-    restoreFocusSessions(backupPreview.data.focusSessions);
+    restoreFocusSessions(
+      backupPreview.data.focusSessions,
+      backupPreview.data.focusAlarmSettings
+    );
     setBackupPreview(null);
     setBackupMessage('Backup restored successfully.');
   };

@@ -2,6 +2,69 @@ import { toLocalDateKey } from '../utils/dateUtils.js';
 import { getScopedStorageKey } from '../utils/storageScope.js';
 
 export const FOCUS_SESSIONS_KEY = 'daygrid_focus_sessions_v1';
+export const FOCUS_ALARM_SETTINGS_KEY = 'daygrid_focus_alarm_settings_v1';
+
+export const DEFAULT_FOCUS_ALARM_SETTINGS = {
+  enabled: true,
+  source: 'default', // 'default' | 'custom'
+  volume: 0.7,
+  durationSeconds: 30, // 0 = play until stopped
+  customFileName: '',
+  customFileSize: 0,
+};
+
+export function sanitizeFocusAlarmSettings(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_FOCUS_ALARM_SETTINGS };
+  }
+  const source = raw.source === 'custom' ? 'custom' : 'default';
+  const volume =
+    typeof raw.volume === 'number' && !Number.isNaN(raw.volume)
+      ? Math.max(0, Math.min(1, raw.volume))
+      : DEFAULT_FOCUS_ALARM_SETTINGS.volume;
+  const durationSeconds =
+    typeof raw.durationSeconds === 'number' &&
+    !Number.isNaN(raw.durationSeconds) &&
+    raw.durationSeconds >= 0
+      ? Math.round(raw.durationSeconds)
+      : DEFAULT_FOCUS_ALARM_SETTINGS.durationSeconds;
+
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+    source,
+    volume,
+    durationSeconds,
+    customFileName: typeof raw.customFileName === 'string' ? raw.customFileName : '',
+    customFileSize:
+      typeof raw.customFileSize === 'number' && raw.customFileSize >= 0
+        ? raw.customFileSize
+        : 0,
+  };
+}
+
+export function loadFocusAlarmSettings(profileId = null) {
+  try {
+    const raw = localStorage.getItem(
+      getScopedStorageKey(FOCUS_ALARM_SETTINGS_KEY, profileId)
+    );
+    if (!raw) return { ...DEFAULT_FOCUS_ALARM_SETTINGS };
+    const parsed = JSON.parse(raw);
+    return sanitizeFocusAlarmSettings(parsed);
+  } catch {
+    return { ...DEFAULT_FOCUS_ALARM_SETTINGS };
+  }
+}
+
+export function saveFocusAlarmSettings(settings, profileId = null) {
+  try {
+    localStorage.setItem(
+      getScopedStorageKey(FOCUS_ALARM_SETTINGS_KEY, profileId),
+      JSON.stringify(sanitizeFocusAlarmSettings(settings))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export const FOCUS_PRESETS = {
   focus: { id: 'focus', label: 'Focus', minutes: 25, seconds: 25 * 60 },

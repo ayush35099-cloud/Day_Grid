@@ -25,6 +25,7 @@ import {
   loadCompletionEvents,
   recordCompletionEvent,
   saveCompletionEvents,
+  syncCompletionEventsForTaskToggle,
 } from '../services/productivityService';
 import {
   detectNewlyMissedTasks,
@@ -309,17 +310,16 @@ export function TaskProvider({ children }) {
     setTasks(updatedTasks);
 
     const updatedTarget = updatedTasks.find((t) => t.id === id);
-    if (updatedTarget?.completed && updatedTarget.completedAt) {
+    if (updatedTarget) {
       setCompletionEvents((prev) =>
-        recordCompletionEvent(prev, {
-          taskId: updatedTarget.id,
-          taskTitle: updatedTarget.title,
-          priority: updatedTarget.priority,
-          category: updatedTarget.category,
-          timestamp: updatedTarget.completedAt,
+        syncCompletionEventsForTaskToggle(prev, {
+          previousTask: target,
+          updatedTask: updatedTarget,
         })
       );
-      clearTaskAlarmState(id);
+      if (updatedTarget.completed) {
+        clearTaskAlarmState(id);
+      }
     }
 
     setActiveReminder((prev) => (prev?.id === id ? null : prev));

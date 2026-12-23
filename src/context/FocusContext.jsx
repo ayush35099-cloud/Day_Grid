@@ -1,12 +1,32 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  DEFAULT_FOCUS_ALARM_SETTINGS,
   FOCUS_PRESETS,
   getTodayFocusSummary,
+  loadFocusAlarmSettings,
   loadFocusSessions,
   recordFocusSession,
+  saveFocusAlarmSettings,
   saveFocusSessions,
 } from '../services/focusService';
-import { playFocusCompleteChime } from '../utils/audioAlarm';
+import {
+  deleteCustomFocusAudio,
+  loadCustomFocusAudio,
+  saveCustomFocusAudio,
+} from '../services/focusAudioDbService';
+import {
+  setFocusAlarmVolume,
+  stopFocusAlarmAudio,
+  triggerFocusSessionAlarm,
+} from '../utils/audioAlarm';
 import { toLocalDateKey } from '../utils/dateUtils';
 import { useAuth } from './AuthContext';
 import { useTasks } from './TaskContext';
@@ -25,28 +45,171 @@ export function FocusProvider({ children }) {
   const [mode, setMode] = useState('focus');
   const [remainingSeconds, setRemainingSeconds] = useState(FOCUS_PRESETS.focus.seconds);
   const [isRunning, setIsRunning] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState('');
   const [sessions, setSessions] = useState(() => loadFocusSessions(profileId));
   const [completionNotice, setCompletionNotice] = useState(null);
 
+  // Custom Focus Alarm state
+  const [alarmSettings, setAlarmSettings] = useState(() =>
+    loadFocusAlarmSettings(profileId)
+  );
+  const [customAudioMeta, setCustomAudioMeta] = useState(null);
+  const [customAudioError, setCustomAudioError] = useState('');
+  const [alarmNotice, setAlarmNotice] = useState('');
+  const [isAlarmPlaying, setIsAlarmPlaying] = useState(false);
+  const [isPreviewingAlarm, setIsPreviewingAlarm] = useState(false);
+  const [alarmAutoplayBlocked, setAlarmAutoplayBlocked] = useState(false);
+
+  const customAudioBlobRef = useRef(null);
   const targetEndMsRef = useRef(null);
   const activeRunIdRef = useRef(makeRunId());
+  const triggeredRunIdsRef = useRef(new Set());
+  const alarmSettingsRef = useRef(alarmSettings);
+
+  useEffect(() => {
+    alarmSettingsRef.current = alarmSettings;
+  }, [alarmSettings]);
 
   useEffect(() => {
     saveFocusSessions(sessions, profileId);
   }, [sessions, profileId]);
+
+  useEffect(() => {
+    saveFocusAlarmSettings(alarmSettings, profileId);
+    setFocusAlarmVolume(alarmSettings.volume);
+    if (!alarmSettings.enabled) {
+      stopFocusAlarmAudio();
+      setIsAlarmPlaying(false);
+      setIsPreviewingAlarm(false);
+      setAlarmAutoplayBlocked(false);
+    }
+  }, [alarmSettings, profileId]);
+
+  // Restore custom audio Blob from IndexedDB after refresh
+  useEffect(() => {
+    let cancelled = false;
+
+    loadCustomFocusAudio(profileId).then((record) => {
+      if (cancelled) return;
+      if (record && record.blob) {
+        customAudioBlobRef.current = record.blob;
+        setCustomAudioMeta({
+          name: record.name,
+          type: record.type,
+          size: record.size,
+          updatedAt: record.updatedAt,
+        });
+        setAlarmSettings((prev) =>
+          prev.customFileName !== record.name || prev.customFileSize !== record.size
+            ? {
+                ...prev,
+                customFileName: record.name,
+                customFileSize: record.size,
+              }
+            : prev
+        );
+      } else {
+        customAudioBlobRef.current = null;
+        setCustomAudioMeta(null);
+        // If custom was selected but audio file is missing, fall back safely to default
+        setAlarmSettings((prev) => {
+          if (prev.source === 'custom') {
+            setAlarmNotice(
+              'Custom alarm audio could not be found. Reverted to the default DayGrid alarm.'
+            );
+            return {
+              ...prev,
+              source: 'default',
+              customFileName: '',
+              customFileSize: 0,
+            };
+          }
+          return prev;
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [profileId]);
+
+  // Stop Focus alarm audio on unmount
+  useEffect(() => () => stopFocusAlarmAudio(), []);
+
+  const stopFocusAlarm = useCallback(() => {
+    stopFocusAlarmAudio();
+    setIsAlarmPlaying(false);
+    setIsPreviewingAlarm(false);
+    setAlarmAutoplayBlocked(false);
+  }, []);
+
+  const playConfiguredAlarm = useCallback(async ({ isPreview = false } = {}) => {
+    const currentSettings = alarmSettingsRef.current;
+    setAlarmAutoplayBlocked(false);
+
+    if (!isPreview && !currentSettings.enabled) {
+      return;
+    }
+
+    const effectiveSettings = isPreview
+      ? { ...currentSettings, enabled: true }
+      : currentSettings;
+
+    // Fetch from IndexedDB if ref is empty while custom is selected
+    let blobToPlay = customAudioBlobRef.current;
+    if (effectiveSettings.source === 'custom' && !blobToPlay) {
+      const stored = await loadCustomFocusAudio(profileId);
+      if (stored?.blob) {
+        blobToPlay = stored.blob;
+        customAudioBlobRef.current = stored.blob;
+      }
+    }
+
+    const result = await triggerFocusSessionAlarm({
+      settings: effectiveSettings,
+      customBlob: blobToPlay,
+      durationSecondsOverride: isPreview
+        ? 10
+        : effectiveSettings.durationSeconds,
+      loopCustom: !isPreview,
+      onEnded: () => {
+        setIsAlarmPlaying(false);
+        setIsPreviewingAlarm(false);
+      },
+    });
+
+    if (result.usedFallback) {
+      setAlarmNotice(
+        'Custom audio could not be played. Using the default DayGrid alarm.'
+      );
+    }
+
+    if (result.started) {
+      if (isPreview) {
+        setIsPreviewingAlarm(true);
+        setIsAlarmPlaying(false);
+      } else {
+        setIsAlarmPlaying(true);
+        setIsPreviewingAlarm(false);
+      }
+    } else if (result.reason !== 'disabled') {
+      setIsAlarmPlaying(false);
+      setIsPreviewingAlarm(false);
+      setAlarmAutoplayBlocked(true);
+    }
+  }, [profileId]);
 
   const selectedTask = useMemo(
     () => tasks.find((t) => t.id === selectedTaskId && !t.completed) || null,
     [tasks, selectedTaskId]
   );
 
-  // Accurate wall-clock countdown across page navigation
+  // Accurate wall-clock countdown across page navigation with once-per-session alarm guard
   useEffect(() => {
     if (!isRunning) {
       targetEndMsRef.current = null;
-      return;
+      return undefined;
     }
 
     if (!targetEndMsRef.current) {
@@ -54,11 +217,22 @@ export function FocusProvider({ children }) {
     }
 
     const tick = () => {
+      if (!targetEndMsRef.current) return;
       const diffMs = targetEndMsRef.current - Date.now();
       const nextRemaining = Math.max(0, Math.ceil(diffMs / 1000));
       setRemainingSeconds(nextRemaining);
 
       if (nextRemaining <= 0) {
+        const completedRunId = activeRunIdRef.current;
+
+        // Guarantee exactly one recording & alarm trigger per completed session
+        if (triggeredRunIdsRef.current.has(completedRunId)) {
+          setIsRunning(false);
+          targetEndMsRef.current = null;
+          return;
+        }
+        triggeredRunIdsRef.current.add(completedRunId);
+
         setIsRunning(false);
         targetEndMsRef.current = null;
 
@@ -67,7 +241,7 @@ export function FocusProvider({ children }) {
 
         setSessions((prev) =>
           recordFocusSession(prev, {
-            runId: activeRunIdRef.current,
+            runId: completedRunId,
             mode: preset.id,
             durationSeconds: preset.seconds,
             taskId: selectedTask?.id || null,
@@ -83,9 +257,7 @@ export function FocusProvider({ children }) {
           taskTitle: selectedTask?.title || null,
         });
 
-        if (!isMuted) {
-          playFocusCompleteChime(0.5);
-        }
+        playConfiguredAlarm({ isPreview: false });
 
         if (
           typeof window !== 'undefined' &&
@@ -107,10 +279,11 @@ export function FocusProvider({ children }) {
 
     const intervalId = setInterval(tick, 250);
     return () => clearInterval(intervalId);
-  }, [isRunning, mode, isMuted, selectedTask]);
+  }, [isRunning, mode, selectedTask, playConfiguredAlarm]);
 
   const selectPreset = (nextMode) => {
     const preset = FOCUS_PRESETS[nextMode] || FOCUS_PRESETS.focus;
+    stopFocusAlarm();
     setIsRunning(false);
     targetEndMsRef.current = null;
     activeRunIdRef.current = makeRunId();
@@ -120,6 +293,7 @@ export function FocusProvider({ children }) {
   };
 
   const startTimer = () => {
+    stopFocusAlarm();
     if (remainingSeconds <= 0) {
       const preset = FOCUS_PRESETS[mode] || FOCUS_PRESETS.focus;
       activeRunIdRef.current = makeRunId();
@@ -144,6 +318,7 @@ export function FocusProvider({ children }) {
 
   const resetTimer = () => {
     const preset = FOCUS_PRESETS[mode] || FOCUS_PRESETS.focus;
+    stopFocusAlarm();
     setIsRunning(false);
     targetEndMsRef.current = null;
     activeRunIdRef.current = makeRunId();
@@ -151,11 +326,98 @@ export function FocusProvider({ children }) {
     setCompletionNotice(null);
   };
 
+  const isMuted = !alarmSettings.enabled;
+
   const toggleMute = () => {
-    setIsMuted((prev) => !prev);
+    setAlarmSettings((prev) => ({ ...prev, enabled: !prev.enabled }));
+  };
+
+  const updateAlarmSettings = (updates) => {
+    setAlarmNotice('');
+    setAlarmSettings((prev) => {
+      const next = { ...prev, ...updates };
+      if (next.source === 'custom' && !customAudioBlobRef.current) {
+        setCustomAudioError('Please upload a custom audio file first.');
+        return prev;
+      }
+      return next;
+    });
+  };
+
+  const uploadCustomAudio = async (file) => {
+    setCustomAudioError('');
+    setAlarmNotice('');
+    stopFocusAlarm();
+
+    try {
+      const meta = await saveCustomFocusAudio(profileId, file);
+      customAudioBlobRef.current = file;
+      setCustomAudioMeta({
+        name: meta.name,
+        type: meta.type,
+        size: meta.size,
+        updatedAt: meta.updatedAt,
+      });
+      setAlarmSettings((prev) => ({
+        ...prev,
+        source: 'custom',
+        customFileName: meta.name,
+        customFileSize: meta.size,
+      }));
+      return { ok: true, meta };
+    } catch (err) {
+      const message = err?.message || 'Failed to save custom audio file.';
+      setCustomAudioError(message);
+      return { ok: false, error: message };
+    }
+  };
+
+  const removeCustomAudio = async () => {
+    stopFocusAlarm();
+    setCustomAudioError('');
+    try {
+      await deleteCustomFocusAudio(profileId);
+    } catch {
+      // Proceed to clear local state safely even if already deleted
+    }
+    customAudioBlobRef.current = null;
+    setCustomAudioMeta(null);
+    setAlarmSettings((prev) => ({
+      ...prev,
+      source: 'default',
+      customFileName: '',
+      customFileSize: 0,
+    }));
+    setAlarmNotice('Custom alarm removed. Switched back to default DayGrid alarm.');
+  };
+
+  const resetAlarmToDefault = () => {
+    stopFocusAlarm();
+    setCustomAudioError('');
+    setAlarmNotice('Alarm settings reset to default DayGrid alarm.');
+    setAlarmSettings((prev) => ({
+      ...DEFAULT_FOCUS_ALARM_SETTINGS,
+      customFileName: customAudioMeta?.name || prev.customFileName || '',
+      customFileSize: customAudioMeta?.size || prev.customFileSize || 0,
+    }));
+  };
+
+  const previewSelectedAlarm = async () => {
+    if (isPreviewingAlarm) {
+      stopFocusAlarm();
+      return;
+    }
+    setCustomAudioError('');
+    setAlarmNotice('');
+    await playConfiguredAlarm({ isPreview: true });
+  };
+
+  const playAlarmAfterGesture = async () => {
+    await playConfiguredAlarm({ isPreview: false });
   };
 
   const startFocusWithTask = (taskId) => {
+    stopFocusAlarm();
     setSelectedTaskId(taskId || '');
     const preset = FOCUS_PRESETS.focus;
     activeRunIdRef.current = makeRunId();
@@ -167,11 +429,28 @@ export function FocusProvider({ children }) {
   };
 
   const dismissCompletionNotice = () => {
+    stopFocusAlarm();
     setCompletionNotice(null);
   };
 
-  const restoreFocusSessions = (nextSessions) => {
+  const restoreFocusSessions = (nextSessions, nextAlarmSettings = null) => {
     setSessions(Array.isArray(nextSessions) ? nextSessions : []);
+    if (nextAlarmSettings) {
+      setAlarmSettings((prev) => {
+        const useCustom =
+          nextAlarmSettings.source === 'custom' && Boolean(customAudioBlobRef.current);
+        if (nextAlarmSettings.source === 'custom' && !useCustom) {
+          setAlarmNotice(
+            'Restored backup referenced a custom alarm not stored on this device. Using default alarm.'
+          );
+        }
+        return {
+          ...prev,
+          ...nextAlarmSettings,
+          source: useCustom ? 'custom' : 'default',
+        };
+      });
+    }
   };
 
   const todaySummary = useMemo(
@@ -213,6 +492,20 @@ export function FocusProvider({ children }) {
       toggleMute,
       startFocusWithTask,
       restoreFocusSessions,
+      alarmSettings,
+      updateAlarmSettings,
+      customAudioMeta,
+      customAudioError,
+      alarmNotice,
+      isAlarmPlaying,
+      isPreviewingAlarm,
+      alarmAutoplayBlocked,
+      uploadCustomAudio,
+      removeCustomAudio,
+      resetAlarmToDefault,
+      previewSelectedAlarm,
+      stopFocusAlarm,
+      playAlarmAfterGesture,
     }),
     [
       mode,
@@ -226,6 +519,14 @@ export function FocusProvider({ children }) {
       sessions,
       todaySummary,
       completionNotice,
+      alarmSettings,
+      customAudioMeta,
+      customAudioError,
+      alarmNotice,
+      isAlarmPlaying,
+      isPreviewingAlarm,
+      alarmAutoplayBlocked,
+      stopFocusAlarm,
     ]
   );
 
