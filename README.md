@@ -1,6 +1,6 @@
 # DayGrid
 
-**A modern, Spotify-inspired personal productivity and task-management web application.**
+**A modern, personal productivity and task-management web application.**
 
 - **Repository:** https://github.com/ayush35099-cloud/Day_Grid
 - **Live application:** https://ayush35099-cloud.github.io/Day_Grid/
